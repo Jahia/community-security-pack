@@ -5,6 +5,8 @@
 # upgrades it, uninstalls the old version and keeps its started or stopped state.
 #
 # Requirements: Jahia 8.2.3.2 or later. Jahia checks each module's Jahia-Required-Version.
+# brute-force-login-protection starts only on a clustered Jahia (it needs Hazelcast), and
+# clamav-filter rejects every upload until a ClamAV daemon answers: see README.md.
 # The modules resolve from the Jahia public Maven repository, which the default
 # org.ops4j.pax.url.mvn.cfg of Jahia already lists.
 #
@@ -26,6 +28,9 @@
     - 'mvn:org.jahia.community/root-login-notification/2.0.6'
     - 'mvn:org.jahia.community/securitytxt/2.0.6'
     - 'mvn:org.jahia.community/security-updates/1.2.0'
+    # Rich-text editor needed by the two notification modules. CKEditor 5 stays off on every
+    # site until an administrator enables it (enabledByDefault=false).
+    - 'mvn:org.jahia.modules/richtext-ckeditor5/1.1.0'
     # Multi-factor authentication: the UPA API and the community MFA factors.
     # The MFA login UI (mfa-factors-login-ui) is a JavaScript module, left out to match
     # the package. Install it from the Jahia Store to get the MFA login screens.

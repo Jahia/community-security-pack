@@ -31,11 +31,11 @@ REQUIRED_PACKAGE_HEADERS = (
     "Jahia-Package-License",
     "Jahia-Package-Description",
 )
-# Modules that the standard Jahia 8.2.3 distribution already provides
-# (jahia-pack core-modules and additional-modules), so the pack need not ship them.
+# Modules that the Jahia distribution already provides, so the pack need not ship them. Checked on
+# the jahia/jahia-ee:8.2.3.12 image: it ships none of jahia-pack's additional-modules, such as
+# richtext-ckeditor5, so a module listed here must be a core module.
 DISTRIBUTION_MODULES = frozenset({
-    "default", "graphql-dxm-provider", "serverSettings", "siteSettings",
-    "jcontent", "app-shell", "richtext-ckeditor5",
+    "default", "graphql-dxm-provider", "serverSettings", "siteSettings", "jcontent",
 })
 
 

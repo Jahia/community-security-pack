@@ -88,6 +88,15 @@
             <version>1.2.0</version>
         </dependency>
 
+        <!-- Rich-text editor needed by jcr-account-creation-notification and root-login-notification.
+             The Jahia Docker distribution ships only CKEditor 4 (module ckeditor). Version 1.1.0 is
+             the one jahia-pack pins in additional-modules. -->
+        <dependency>
+            <groupId>org.jahia.modules</groupId>
+            <artifactId>richtext-ckeditor5</artifactId>
+            <version>1.1.0</version>
+        </dependency>
+
         <!-- Multi-factor authentication: the UPA API and the community MFA factors.
              The login UI (mfa-factors-login-ui) is a JavaScript .tgz module, which a Jahia
              package cannot carry: install it from the Jahia Store. -->

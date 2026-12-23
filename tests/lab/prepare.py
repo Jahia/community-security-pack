@@ -19,6 +19,9 @@ TEST_FILES = (
     "clamav-stub.groovy", "install-package.groovy", "verify-modules.groovy",
     "test-package.yaml", "test-provisioning.yaml", "test-clamav-blocks.yaml",
 )
+# Modules that start only on a clustered Jahia: on a standalone one, the test expects them
+# installed at their pinned version, but not started. README.md states why.
+CLUSTER_ONLY = ("brute-force-login-protection",)
 # The EICAR antivirus test file, built from parts so that this repository never holds the signature.
 EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-ANTIVIRUS" + "-TEST-FILE!$H+H*"
 
@@ -33,6 +36,7 @@ def main() -> int:
     for name in TEST_FILES:
         shutil.copy2(Path(__file__).parent / name, LAB / name)
     (LAB / "eicar.txt").write_text(EICAR, encoding="ascii")
+    (LAB / "cluster-only-modules.txt").write_text("\n".join(CLUSTER_ONLY) + "\n", encoding="ascii")
     _, coordinates = verify_package.read_pom()
     lines = [f"{artifact}={version}" for _, artifact, version in sorted(coordinates, key=lambda c: c[1])]
     (LAB / "expected-modules.properties").write_text("\n".join(lines) + "\n", encoding="utf-8")

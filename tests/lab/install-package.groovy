@@ -36,7 +36,10 @@ handler.installBundles(jar, messages, jar.name, false, true, false)
 
 def all = messages.allMessages.toList()
 all.each { logger.info("install-package: {} {}", it.severity, it.text) }
-def errors = all.findAll { it.severity.toString() == "ERROR" }
+// On a standalone Jahia, the screen reports a resolution error for each cluster-only module: expected.
+def clustered = org.jahia.settings.SettingsBean.getInstance().isClusterActivated()
+def clusterOnly = clustered ? [] : new File(DIR, "cluster-only-modules.txt").readLines()*.trim().findAll()
+def errors = all.findAll { it.severity.toString() == "ERROR" && !clusterOnly.any { id -> it.text?.contains(id) } }
 if (errors) {
     fail("the Modules screen refused the package: ${errors*.text.join('; ')}")
 }

@@ -10,7 +10,7 @@ Each one keeps its own documentation on the Jahia Store.
 
 | Module | Version | What it does |
 |---|---|---|
-| `brute-force-login-protection` | 3.1.4 | Detects and blocks brute-force login attempts, by IP address (IPv4 and IPv6). |
+| `brute-force-login-protection` | 3.1.4 | Detects and blocks brute-force login attempts, by IP address (IPv4 and IPv6). **Starts only on a clustered Jahia**: see [Requirements](#requirements). |
 | `clamav-filter` | 1.1.1 | Scans uploaded files with a ClamAV daemon and blocks files that contain malware. |
 | `csp-editor` | 1.0.2 | Adds a dedicated field in jContent to edit a Content Security Policy. |
 | `jcr-account-creation-notification` | 2.0.3 | Sends an email each time a JCR user account is created. |
@@ -18,6 +18,7 @@ Each one keeps its own documentation on the Jahia Store.
 | `root-login-notification` | 2.0.6 | Sends an email each time the `root` account logs in. |
 | `securitytxt` | 2.0.6 | Generates the `security.txt` file of each site. |
 | `security-updates` | 1.2.0 | Lists the installed components for which the Jahia Store publishes security updates. |
+| `richtext-ckeditor5` | 1.1.0 | CKEditor 5 rich-text editor, needed by the two notification modules for their email body. |
 | `user-password-authentication-api` | 0.2.0 | User Password Authentication (UPA) API, needed by the MFA factors. |
 | `mfa-factors-extensions` | 0.4.1 | Shared base of the community MFA factors: login gate, IP allow list, backup codes. |
 | `mfa-factors-totp` | 0.4.1 | Time-based one-time password factor (authenticator apps). |
@@ -30,10 +31,22 @@ from the Jahia public Maven repository, which serves the same files as the Store
 
 - Jahia 8.2.3.2 or later. This is the highest version that a bundled module requires.
 - A mail server configured in Jahia, for the notification modules.
-- A ClamAV daemon that Jahia can reach, for `clamav-filter`.
+- **A ClamAV daemon that Jahia can reach, before you install the pack.** `clamav-filter` is
+  fail-closed: while no daemon answers, it rejects every upload with HTTP 503. That includes
+  module uploads in **Administration → Modules** and multipart calls to the provisioning API.
+  Its default daemon address is `localhost:3310`. Set the address in
+  `karaf/etc/org.jahia.community.clamav.cfg` before the pack starts.
+- **A clustered Jahia for `brute-force-login-protection`.** Version 3.1.4 requires the Hazelcast
+  and Karaf Cellar packages, and only a clustered Jahia provides them. On a standalone Jahia the
+  module stays installed but not started. The package upload then reports a resolution error
+  for it, and the other modules start as usual.
 
-All other module dependencies (`graphql-dxm-provider`, `richtext-ckeditor5`, `jcontent`,
-`serverSettings`, `siteSettings`) are part of the standard Jahia distribution.
+The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `serverSettings`,
+`siteSettings`) are part of the Jahia distribution.
+
+Installing `richtext-ckeditor5` changes no editor: its default configuration has
+`enabledByDefault=false`, so every site keeps CKEditor 4 until an administrator enables
+CKEditor 5 for it.
 
 ## Not in the pack
 
@@ -102,7 +115,8 @@ Prefer the reviewed `provisioning.yaml` at the root of the repository.
 ## Lab test
 
 The lab test installs the pack on a running Jahia and checks that every module of `pom.xml` is
-installed once at its pinned version, `ACTIVE` in OSGi and `STARTED` as a Jahia module. It uses
+installed once at its pinned version, `ACTIVE` in OSGi and `STARTED` as a Jahia module. On a
+standalone Jahia, it expects `brute-force-login-protection` installed but not started. It uses
 the `cortex-lab` and `jahia-provisioning` tools of the Cortex harness.
 
 ```bash
@@ -118,6 +132,13 @@ jahia-provisioning apply target/lab/test-package.yaml --lab secpack-pkg
 - `test-provisioning.yaml` runs `provisioning.yaml`, then runs `verify-modules.groovy`. Run it on
   a new lab to test a first install, and a second time to check that a second run changes
   nothing.
+- `test-clamav-blocks.yaml` attaches the EICAR test file. Once the pack is installed,
+  `clamav-filter` must refuse the call, so `apply` must **fail**.
+
+Each test manifest first runs `clamav-stub.groovy`. It starts a minimal ClamAV daemon inside the
+Jahia JVM, on `127.0.0.1:3310`, for the lab only. It reports every scan as clean, except a file
+that holds the EICAR test string. Without it, `clamav-filter` would reject every later call of
+the test.
 
 Do not run `mvn clean` while a lab mounts `target/lab`.
 
