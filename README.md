@@ -5,7 +5,7 @@ security of a Jahia platform, availability included, as ISO 27001 defines inform
 security: confidentiality, integrity and availability.
 
 Most modules are community modules: Jahia does not check their quality or support them. The
-pack also carries four supported modules: `server-availability-manager`,
+pack also carries five supported modules: `request-safety-patch`, `server-availability-manager`,
 `distributed-sessions`, `richtext-ckeditor5` and `user-password-authentication-api`. Each module
 keeps its own documentation on the Jahia Store.
 
@@ -21,6 +21,8 @@ keeps its own documentation on the Jahia Store.
 | `root-login-notification` | 2.0.6 | Sends an email each time the `root` account logs in. |
 | `securitytxt` | 2.0.6 | Generates the `security.txt` file of each site. |
 | `security-updates` | 1.2.0 | Lists the installed components for which the Jahia Store publishes security updates. |
+| `content-integrity` | 4.1.3 | Scans the JCR for integrity errors, such as broken references, orphan nodes and invalid access control entries, and reports them. **A fix changes the JCR and can't be undone**: back up the repository first. |
+| `request-safety-patch` | 1.20.0 | Temporary request filters from Jahia, until the matching fixes ship in the core: it rejects malformed URLs, invalid session cookies and unsafe parameters with `400 Bad Request`. Each block is logged with `[REQUEST-SAFETY-BLOCK]`. |
 | `server-availability-manager` | 3.7.0 | Health checks and probes of the server, for monitoring and load balancers. Jahia 8.2.3 already ships it: see [Requirements](#requirements). |
 | `distributed-sessions` | 5.0.1 | Shares HTTP sessions between cluster nodes, so a user keeps their session when a node goes down. **Starts only on a clustered Jahia.** |
 | `richtext-ckeditor5` | 1.1.0 | CKEditor 5 rich-text editor, needed by the two notification modules for their email body. |
@@ -57,6 +59,16 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 Installing `richtext-ckeditor5` changes no editor: its default configuration has
 `enabledByDefault=false`, so every site keeps CKEditor 4 until an administrator enables
 CKEditor 5 for it.
+
+`content-integrity` also ships scripts for the Extended Groovy Console. One of them,
+`makeDigitallInconsistent.groovy`, corrupts the `digitall` demo site on purpose: it is a fixture
+for the tests of the module. The pack does not include the Extended Groovy Console, so the
+scripts do not run unless an administrator installs it and starts one.
+
+`request-safety-patch` acts on every site as soon as it starts. A front-end that emits URLs that
+it rejects, such as URLs with a `;`, gets `400 Bad Request`. Each rule can be turned off in the
+OSGi configuration of its filter: read the documentation of the module before you install the
+pack in production.
 
 ## Not in the pack
 
