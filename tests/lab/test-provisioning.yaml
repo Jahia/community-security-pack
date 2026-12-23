@@ -2,8 +2,8 @@
 # that every module is ACTIVE and STARTED. Run it a second time to check that a run over an
 # installed pack changes nothing.
 #
-# Run with:  jahia-provisioning apply target/lab/test-provisioning.yaml --lab NAME
-# The lab mounts target/lab at /opt/cortex-provisioning (see README.md).
+# Run with:  jahia-provisioning apply .lab/test-provisioning.yaml --lab NAME
+# The lab mounts .lab at /opt/cortex-provisioning (see README.md).
 
 # clamav-filter is fail-closed: start the test ClamAV stub before the pack, or every later
 # multipart call, this tool's included, gets HTTP 503.

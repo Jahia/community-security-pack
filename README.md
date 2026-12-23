@@ -132,10 +132,10 @@ the `cortex-lab` and `jahia-provisioning` tools of the Cortex harness.
 
 ```bash
 mvn clean package
-python3 -I tests/lab/prepare.py        # assembles target/lab/
+python3 -I tests/lab/prepare.py        # assembles .lab/
 cortex-lab up --name secpack-pkg --conf jahia --set JAHIA_IMAGE=jahia/jahia-ee:<version> \
-    --set JAHIA_PROVISIONING_DIR=$PWD/target/lab
-jahia-provisioning apply target/lab/test-package.yaml --lab secpack-pkg
+    --set JAHIA_PROVISIONING_DIR=$PWD/.lab
+jahia-provisioning apply .lab/test-package.yaml --lab secpack-pkg
 ```
 
 - `test-package.yaml` installs the package jar with the handler of the **Modules** screen,
@@ -151,7 +151,7 @@ Jahia JVM, on `127.0.0.1:3310`, for the lab only. It reports every scan as clean
 that holds the EICAR test string. Without it, `clamav-filter` would reject every later call of
 the test.
 
-Do not run `mvn clean` while a lab mounts `target/lab`.
+`prepare.py` writes `.lab/` outside `target/`, so a build does not delete it under a running lab.
 
 ## Update a module
 

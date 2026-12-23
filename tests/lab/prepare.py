@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble target/lab/, the folder a test lab mounts at /opt/cortex-provisioning.
+"""Assemble .lab/, the folder a test lab mounts at /opt/cortex-provisioning.
 
 Usage: python3 -I tests/lab/prepare.py   (after 'mvn clean package')
 
@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import verify_package  # noqa: E402
 
-LAB = ROOT / "target" / "lab"
+# Outside target/, so that "mvn clean" never deletes a folder that a running lab mounts.
+LAB = ROOT / ".lab"
 TEST_FILES = (
     "clamav-stub.groovy", "install-package.groovy", "verify-modules.groovy",
     "test-package.yaml", "test-provisioning.yaml", "test-clamav-blocks.yaml",

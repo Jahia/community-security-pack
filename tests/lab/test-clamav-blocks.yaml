@@ -6,6 +6,6 @@
 #
 # Expected outcome: `apply` FAILS with a refusal. If it succeeds, the filter let the file through.
 #
-# Run with:  jahia-provisioning apply target/lab/test-clamav-blocks.yaml --lab NAME
+# Run with:  jahia-provisioning apply .lab/test-clamav-blocks.yaml --lab NAME
 
 - executeScript: "file:/opt/cortex-provisioning/clamav-stub.groovy"
