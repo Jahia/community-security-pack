@@ -11,7 +11,9 @@ import java.nio.charset.StandardCharsets
 
 def HOST = "127.0.0.1"
 def PORT = 3310
-def EICAR_MARKER = "EICAR-STANDARD-ANTIVIRUS-TEST-FILE".getBytes(StandardCharsets.US_ASCII)
+// Built from two halves: each test manifest uploads this script, and clamav-filter scans it. A
+// literal marker would make the stub flag its own source and refuse the call.
+def EICAR_MARKER = ("EICAR-STANDARD-" + "ANTIVIRUS-TEST-FILE").getBytes(StandardCharsets.US_ASCII)
 def logger = org.slf4j.LoggerFactory.getLogger("clamav-stub.groovy")
 
 def contains = { byte[] data, int length, byte[] marker ->
