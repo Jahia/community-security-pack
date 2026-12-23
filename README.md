@@ -99,6 +99,28 @@ Prefer the reviewed `provisioning.yaml` at the root of the repository.
 - every `Jahia-Depends` entry is in the package or in the standard distribution;
 - `provisioning.yaml` installs exactly the modules and versions that `pom.xml` pins, each once.
 
+## Lab test
+
+The lab test installs the pack on a running Jahia and checks that every module of `pom.xml` is
+installed once at its pinned version, `ACTIVE` in OSGi and `STARTED` as a Jahia module. It uses
+the `cortex-lab` and `jahia-provisioning` tools of the Cortex harness.
+
+```bash
+mvn clean package
+python3 -I tests/lab/prepare.py        # assembles target/lab/
+cortex-lab up --name secpack-pkg --conf jahia --set JAHIA_IMAGE=jahia/jahia-ee:<version> \
+    --set JAHIA_PROVISIONING_DIR=$PWD/target/lab
+jahia-provisioning apply target/lab/test-package.yaml --lab secpack-pkg
+```
+
+- `test-package.yaml` installs the package jar with the handler of the **Modules** screen,
+  with the defaults of its upload form, then runs `verify-modules.groovy`.
+- `test-provisioning.yaml` runs `provisioning.yaml`, then runs `verify-modules.groovy`. Run it on
+  a new lab to test a first install, and a second time to check that a second run changes
+  nothing.
+
+Do not run `mvn clean` while a lab mounts `target/lab`.
+
 ## Update a module
 
 1. Change its `<version>` in `pom.xml` and in `provisioning.yaml`.

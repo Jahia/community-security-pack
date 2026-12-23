@@ -1,0 +1,8 @@
+# Lab test of the package: install community-security-pack-<version>-package.jar through the
+# handler of the Modules screen, then check that every module is ACTIVE and STARTED.
+#
+# Run with:  jahia-provisioning apply target/lab/test-package.yaml --lab NAME
+# The lab mounts target/lab at /opt/cortex-provisioning (see README.md).
+
+- executeScript: "file:/opt/cortex-provisioning/install-package.groovy"
+- executeScript: "file:/opt/cortex-provisioning/verify-modules.groovy"
