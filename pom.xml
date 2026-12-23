@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <!-- The parent version is also the package's Jahia-Required-Version: keep it at the highest
+         Jahia-Required-Version of the bundled modules (clamav-filter and prevent-cross-sites-access). -->
+    <parent>
+        <groupId>org.jahia.packages</groupId>
+        <artifactId>jahia-packages-parent</artifactId>
+        <version>8.2.3.2</version>
+    </parent>
+    <groupId>org.jahia.community</groupId>
+    <artifactId>community-security-pack</artifactId>
+    <name>Community Security Pack</name>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <description>Installs, in one upload, the Jahia community modules that harden or monitor the security of a Jahia platform.</description>
+
+    <properties>
+        <jahia.final.package.name>community-security-pack</jahia.final.package.name>
+        <jahia.manifest.package.id>community-security-pack</jahia.manifest.package.id>
+        <jahia.manifest.license>org.jahia.core</jahia.manifest.license>
+        <!-- The parent copies sources only for org.jahia.modules: a sources jar would hold one module of twelve. -->
+        <package.sources.skip>true</package.sources.skip>
+    </properties>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+        </license>
+    </licenses>
+
+    <repositories>
+        <repository>
+            <id>jahia-public</id>
+            <name>Jahia Public Repository</name>
+            <url>https://devtools.jahia.com/nexus/content/groups/public</url>
+            <releases>
+                <enabled>true</enabled>
+                <updatePolicy>never</updatePolicy>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <!-- Security modules: Jahia Store category or tag "Security" -->
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>brute-force-login-protection</artifactId>
+            <version>3.1.4</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>clamav-filter</artifactId>
+            <version>1.1.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>csp-editor</artifactId>
+            <version>1.0.2</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>jcr-account-creation-notification</artifactId>
+            <version>2.0.3</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community.modules</groupId>
+            <artifactId>prevent-cross-sites-access</artifactId>
+            <version>2.0.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>root-login-notification</artifactId>
+            <version>2.0.6</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>securitytxt</artifactId>
+            <version>2.0.6</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>security-updates</artifactId>
+            <version>1.2.0</version>
+        </dependency>
+
+        <!-- Multi-factor authentication: the UPA API and the community MFA factors.
+             The login UI (mfa-factors-login-ui) is a JavaScript .tgz module, which a Jahia
+             package cannot carry: install it from the Jahia Store. -->
+        <dependency>
+            <groupId>org.jahia.modules</groupId>
+            <artifactId>user-password-authentication-api</artifactId>
+            <version>0.2.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>mfa-factors-extensions</artifactId>
+            <version>0.4.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>mfa-factors-totp</artifactId>
+            <version>0.4.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>mfa-factors-webauthn</artifactId>
+            <version>0.4.1</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-assembly-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

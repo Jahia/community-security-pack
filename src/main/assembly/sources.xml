@@ -1,0 +1,17 @@
+<!-- Required by jahia-packages-parent; unused while package.sources.skip is true. -->
+<assembly>
+  <id>sources</id>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <formats>
+    <format>jar</format>
+  </formats>
+  <fileSets>
+    <fileSet>
+      <directory>${basedir}/target/sources</directory>
+      <outputDirectory>/</outputDirectory>
+      <includes>
+        <include>*.jar</include>
+      </includes>
+    </fileSet>
+  </fileSets>
+</assembly>
