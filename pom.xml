@@ -144,6 +144,15 @@
             <artifactId>mfa-factors-webauthn</artifactId>
             <version>0.5.0</version>
         </dependency>
+
+        <!-- Privileged access (ISO 27001, confidentiality): sudo for Jahia. A signed-in user proves
+             their identity again, then acts as another account, such as root, for a limited time.
+             Its totp proof uses mfa-factors-extensions and mfa-factors-totp 0.5.0 or later. -->
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>jahia-sudo</artifactId>
+            <version>1.0.0</version>
+        </dependency>
     </dependencies>
 
     <build>

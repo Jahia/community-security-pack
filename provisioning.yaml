@@ -47,3 +47,6 @@
     - 'mvn:org.jahia.community/mfa-factors-extensions/0.5.0'
     - 'mvn:org.jahia.community/mfa-factors-totp/0.5.0'
     - 'mvn:org.jahia.community/mfa-factors-webauthn/0.5.0'
+    # Privileged access: sudo for Jahia. It grants nothing until an administrator adds a rule.
+    # It comes after the MFA modules, which give its totp proof.
+    - 'mvn:org.jahia.community/jahia-sudo/1.0.0'

@@ -117,6 +117,10 @@ These labs were used for the tests on 2026-12-23:
 | `secpack-up-prov` | `jahia`, standalone | `http://localhost:8890` | The upgrade from 0.4.1 to 0.5.0 by the provisioning script. |
 | `secpack-up-pkg` | `jahia`, standalone | `http://localhost:9090` | The upgrade from 0.4.1 to 0.5.0 by the package. |
 | `secpack-up-cluster` | `jahia/cluster`, one processing node and one browsing node | `http://localhost:9360` | The upgrade from 0.4.1 to 0.5.0 on a cluster. |
+| `secpack-sudo-pkg` | `jahia`, standalone | `http://localhost:8490` | A first install of the package, with `jahia-sudo`. |
+| `secpack-sudo-up-prov` | `jahia`, standalone | `http://localhost:8890` | The upgrade from the pack of 17 modules by the provisioning script. |
+| `secpack-sudo-up-pkg` | `jahia`, standalone | `http://localhost:9090` | The upgrade from the pack of 17 modules by the package. |
+| `secpack-sudo-cluster` | `jahia/cluster`, one processing node and one browsing node | `http://localhost:9360` | A first install by the provisioning script on a cluster, with `jahia-sudo`. |
 
 Port 8080 is often in use by another lab. Pick free ports with `--set JAHIA_HTTP_PORT=...`, and do
 not stop or reset a lab that you did not create. Each lab mounts `.lab/` with
@@ -148,7 +152,7 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
 | Provisioning, second run | The response lists no install, no start and no uninstall. |
 | Package, second upload | Each module reports "already exists in version X". |
 | EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
-| Cluster lab | All 17 modules are started, on both nodes. |
+| Cluster lab | All 18 modules are started, on both nodes. |
 | Upgrade by the provisioning script | The response lists the uninstall of each previous version, then the install and the start of each new version. |
 | Upgrade by the package | Each new version reports "successfully uploaded and started", and `verify-modules.groovy` finds no other active version. |
 
@@ -201,13 +205,14 @@ The maintainer decided these exclusions. Do not add these modules unless the mai
 
 [README.md](README.md#not-in-the-pack) gives the technical exclusions.
 
-One release is planned, and the pack waits for it: a new module, `jahia-sudo`, which adds sudo
-features to Jahia.
-
 The pack follows the releases of `Jahia/mfa-community-parent`, which builds the three
 `mfa-factors-*` modules. Release 0.5.0 of 2026-12-23 is in the pack. Read the release notes of
 that repository before each update of the MFA modules. A release can change where the modules keep
 their data, and the README of the pack must state what an upgrade does.
+
+The pack also follows the releases of `Jahia/jahia-sudo`. Release 1.0.0 of 2026-12-23 is in the
+pack. Its `totp` proof imports a package of `mfa-factors-extensions` from version 0.5, so update
+the MFA modules and `jahia-sudo` together.
 
 Three new modules are in development in other repositories. Add each one once it has a release:
 

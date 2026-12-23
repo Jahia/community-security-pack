@@ -1,11 +1,11 @@
 # Community Security Pack
 
-The Community Security Pack is a Jahia package that installs 17 security modules in one upload.
+The Community Security Pack is a Jahia package that installs 18 security modules in one upload.
 The modules protect the confidentiality, the integrity and the availability of the information in
 a Jahia platform.
 
-Use the pack to add multi-factor authentication, malware scanning of uploads, login protection,
-security alerts and content checks to a standard Jahia 8.2 installation. Upload the package jar
+Use the pack to add multi-factor authentication, sudo, malware scanning of uploads, login
+protection, security alerts and content checks to a standard Jahia 8.2 installation. Upload the package jar
 in **Administration → Modules**, or run [`provisioning.yaml`](provisioning.yaml) with the Jahia
 provisioning API: [Installation](#installation) gives both methods.
 
@@ -48,13 +48,16 @@ measure, and the organization must still configure it, operate it and keep a rec
 | `mfa-factors-extensions` | 0.5.0 | A vanilla Jahia authenticates a user with a password only. This module adds the base of multi-factor authentication: the login gate, the backup codes and an IP allow list. It also adds an enforcement policy per site or for the whole server. | 8.5 |
 | `mfa-factors-totp` | 0.5.0 | This module adds a time-based one-time password as a second factor. The user enrolls with an authenticator application, and Jahia stores the secret encrypted. | 8.5 |
 | `mfa-factors-webauthn` | 0.5.0 | This module adds WebAuthn as a second factor: passkeys, hardware security keys and the fingerprint or face readers of a device. A WebAuthn credential works only on the origin that registered it, so a phishing site cannot use it. | 8.5 |
+| `jahia-sudo` | 1.0.0 | In a vanilla Jahia, a person who needs the rights of the `root` account signs in with the password of that account. With this module, a named user proves their identity again, then acts as another account, such as `root`. The elevation ends at its time limit, which is 15 minutes by default. The module can also refuse the direct login of `root`. It writes each elevation to an audit log, with the name of the real user. | 8.2 |
 | `brute-force-login-protection` | 3.1.4 | The Jahia distribution has no module that bans an IP address after repeated failed logins. This module counts the failed logins of each IP address in a time window and bans the address, with longer bans for a repeat offender. It covers the login form, the SSO valves, HTTP Basic and personal API tokens. | 8.5 |
 | `prevent-cross-sites-access` | 2.0.0 | In a vanilla Jahia, a request to the host name of one site can read the live content of another site of the same server. This module rejects that request. | 8.3 |
 | `root-login-notification` | 2.0.6 | A vanilla Jahia sends no alert when the `root` account logs in. This module sends an email each time the `root` account logs in. | 8.16 |
 | `jcr-account-creation-notification` | 2.0.3 | A vanilla Jahia sends no alert when a user account is created. This module sends an email each time a JCR user account (`jnt:user`) is created. | 8.16 |
 
-The MFA modules need `user-password-authentication-api`: see [Dependencies](#dependencies). The
-login and enrollment screens of the MFA factors are in `mfa-factors-login-ui`, which the pack
+The MFA modules need `user-password-authentication-api`: see [Dependencies](#dependencies).
+`jahia-sudo` accepts two proofs of identity: the password of the user, or a TOTP code. The TOTP
+proof needs `mfa-factors-extensions` and `mfa-factors-totp` 0.5.0 or later, which are in the pack.
+The login and enrollment screens of the MFA factors are in `mfa-factors-login-ui`, which the pack
 cannot carry: see [Not in the pack](#not-in-the-pack).
 
 ### Integrity
@@ -119,6 +122,8 @@ Jahia public Maven repository, which serves the same files as the Store.
   `karaf/etc/org.jahia.modules.totp.cfg` to the same value on every node. The documentation of
   the module states that a cluster node without that key does not generate one, and that TOTP
   then stays unavailable. A standalone Jahia generates its key at the first start of the module.
+- **On a cluster, synchronized clocks, and sticky sessions or `distributed-sessions`, for
+  `jahia-sudo`.** An elevation follows the session of its user on every node.
 
 The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `serverSettings`,
 `siteSettings`) are part of the Jahia distribution.
@@ -160,6 +165,17 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 
   Read [Upgrade from 0.4](https://github.com/Jahia/mfa-community-parent/blob/0_5_0/README.md#upgrade-from-04)
   in the documentation of the MFA modules before you upgrade.
+- **`jahia-sudo` gives no access until an administrator adds a rule.** Its default configuration
+  has no rule, so nobody can start an elevation. A rule in
+  `karaf/etc/org.jahia.community.sudo.cfg` names users or groups, a target account and the
+  accepted proofs. Know these points before you add a rule:
+  - The module creates the permission `adminSudo`, which gives the settings page of the module.
+    This permission is as strong as `root`. The module attaches it to no role.
+  - A change of the configuration ends every elevation.
+  - Before you set `rootLogin = deny`, check that one user can start an elevation to `root`.
+
+  Read [the documentation of the module](https://github.com/Jahia/jahia-sudo/blob/1_0_0/README.md)
+  before you add a rule.
 - **`mfa-factors-totp` has an optional dependency on `osgi-configurations-manager`.** The pack does
   not include that module, and `mfa-factors-totp` starts without it. With version 1.3.0 or later of
   that module, an administrator can keep the TOTP encryption key encrypted in the configuration.
@@ -266,7 +282,7 @@ a file that contains the EICAR test string. Without the stub, `clamav-filter` re
 call of the test.
 
 To test cluster mode, start a cluster lab with `--conf jahia/cluster` and run
-`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 17 modules
+`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 18 modules
 started.
 
 `prepare.py` writes `.lab/` outside `target/`, so a build does not delete the folder under a
