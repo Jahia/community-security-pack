@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Check a built Community Security Pack jar against pom.xml.
+"""Check a built Community Security Pack jar and provisioning.yaml against pom.xml.
 
 Usage: python3 -I scripts/verify_package.py [path/to/package.jar]
 
 With no argument, the script checks the one *.jar in target/ that is not a sources jar.
+It also checks that provisioning.yaml installs exactly the modules that pom.xml pins.
 It exits with status 1 and lists every problem when a check fails.
 """
 import io
@@ -17,6 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 POM_NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 EXPECTED_PACKAGE_NAME = "Community Security Pack"
 EXPECTED_PACKAGE_ID = "community-security-pack"
+PROVISIONING_FILE = ROOT / "provisioning.yaml"
+MVN_URL = re.compile(r"mvn:([^/\s'\"]+)/([^/\s'\"]+)/([^/\s'\"]+)")
 NUMERIC_VERSION = re.compile(r"^\d+(\.\d+)*$")
 # Splits "a,b=1.0,c=[1.0,2.0)" on the commas that sit outside a version range.
 DEPENDS_SEPARATOR = re.compile(r",(?![^\[(]*[\])])")
@@ -67,11 +70,14 @@ def depends_names(value: str) -> list:
 
 
 def read_pom() -> tuple:
-    """Return (project version, {artifactId: version}) read from pom.xml."""
+    """Return (project version, [(groupId, artifactId, version)]) read from pom.xml."""
     root = ET.parse(ROOT / "pom.xml").getroot()
     deps = root.findall("m:dependencies/m:dependency", POM_NS)
-    pinned = {d.findtext("m:artifactId", namespaces=POM_NS): d.findtext("m:version", namespaces=POM_NS) for d in deps}
-    return root.findtext("m:version", namespaces=POM_NS), pinned
+    coordinates = [
+        tuple(d.findtext(f"m:{field}", namespaces=POM_NS) for field in ("groupId", "artifactId", "version"))
+        for d in deps
+    ]
+    return root.findtext("m:version", namespaces=POM_NS), coordinates
 
 
 def find_package_jar() -> Path:
@@ -157,17 +163,33 @@ def check_dependencies(bundles: dict, problems: list) -> None:
                 problems.append(f"{name}: depends on {dep_name}, which neither the package nor the distribution provides")
 
 
+def check_provisioning(coordinates: list, problems: list) -> None:
+    """provisioning.yaml must install exactly the modules and versions that pom.xml pins."""
+    if not PROVISIONING_FILE.is_file():
+        problems.append(f"{PROVISIONING_FILE.name}: missing")
+        return
+    lines = [line.split("#", 1)[0] for line in PROVISIONING_FILE.read_text(encoding="utf-8").splitlines()]
+    urls = [match.groups() for line in lines for match in MVN_URL.finditer(line)]
+    for duplicate in sorted({url for url in urls if urls.count(url) > 1}):
+        problems.append(f"{PROVISIONING_FILE.name}: installs {'/'.join(duplicate)} more than once")
+    for group, artifact, version in sorted(set(coordinates) - set(urls)):
+        problems.append(f"{PROVISIONING_FILE.name}: does not install {group}/{artifact}/{version} from pom.xml")
+    for group, artifact, version in sorted(set(urls) - set(coordinates)):
+        problems.append(f"{PROVISIONING_FILE.name}: installs {group}/{artifact}/{version}, which pom.xml does not pin")
+
+
 def main() -> int:
     jar = Path(sys.argv[1]) if len(sys.argv) > 1 else find_package_jar()
     problems = []
     with zipfile.ZipFile(jar) as package:
         headers = parse_manifest(package.read("META-INF/MANIFEST.MF"))
-        project_version, pinned = read_pom()
+        project_version, coordinates = read_pom()
         check_package_headers(headers, project_version, problems)
         bundles = read_bundles(package, problems)
-    check_versions(bundles, pinned, problems)
+    check_versions(bundles, {artifact: version for _, artifact, version in coordinates}, problems)
     check_required_version(bundles, headers.get("Jahia-Required-Version", "0"), problems)
     check_dependencies(bundles, problems)
+    check_provisioning(coordinates, problems)
     if problems:
         print(f"FAIL {jar.name}")
         for problem in problems:

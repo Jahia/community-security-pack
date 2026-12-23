@@ -1,0 +1,35 @@
+# Community Security Pack - Jahia provisioning script
+#
+# Installs and starts the same modules as community-security-pack-<version>-package.jar.
+# On an instance that already runs an older version of a module, installOrUpgradeBundle
+# upgrades it, uninstalls the old version and keeps its started or stopped state.
+#
+# Requirements: Jahia 8.2.3.2 or later. Jahia checks each module's Jahia-Required-Version.
+# The modules resolve from the Jahia public Maven repository, which the default
+# org.ops4j.pax.url.mvn.cfg of Jahia already lists.
+#
+# Run it on a running Jahia (curl asks for the root password):
+#   curl -u root -X POST http://localhost:8080/modules/api/provisioning \
+#        --form script="@provisioning.yaml;type=text/yaml"
+# Or at startup: set the executeProvisioningScript system property (EXECUTE_PROVISIONING_SCRIPT
+# in the Jahia Docker image) to the URL of this file.
+#
+# Keep this file in sync with pom.xml: scripts/verify_package.py fails when they differ.
+
+- installOrUpgradeBundle:
+    # Security modules: Jahia Store category or tag "Security"
+    - 'mvn:org.jahia.community/brute-force-login-protection/3.1.4'
+    - 'mvn:org.jahia.community/clamav-filter/1.1.1'
+    - 'mvn:org.jahia.community/csp-editor/1.0.2'
+    - 'mvn:org.jahia.community/jcr-account-creation-notification/2.0.3'
+    - 'mvn:org.jahia.community.modules/prevent-cross-sites-access/2.0.0'
+    - 'mvn:org.jahia.community/root-login-notification/2.0.6'
+    - 'mvn:org.jahia.community/securitytxt/2.0.6'
+    - 'mvn:org.jahia.community/security-updates/1.2.0'
+    # Multi-factor authentication: the UPA API and the community MFA factors.
+    # The MFA login UI (mfa-factors-login-ui) is a JavaScript module, left out to match
+    # the package. Install it from the Jahia Store to get the MFA login screens.
+    - 'mvn:org.jahia.modules/user-password-authentication-api/0.2.0'
+    - 'mvn:org.jahia.community/mfa-factors-extensions/0.4.1'
+    - 'mvn:org.jahia.community/mfa-factors-totp/0.4.1'
+    - 'mvn:org.jahia.community/mfa-factors-webauthn/0.4.1'
