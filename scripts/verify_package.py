@@ -7,6 +7,7 @@ With no argument, the script checks the one *.jar in target/ that is not a sourc
 It exits with status 1 and lists every problem when a check fails.
 """
 import io
+import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
@@ -15,6 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 POM_NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 EXPECTED_PACKAGE_NAME = "Community Security Pack"
+EXPECTED_PACKAGE_ID = "community-security-pack"
+NUMERIC_VERSION = re.compile(r"^\d+(\.\d+)*$")
+# Splits "a,b=1.0,c=[1.0,2.0)" on the commas that sit outside a version range.
+DEPENDS_SEPARATOR = re.compile(r",(?![^\[(]*[\])])")
 REQUIRED_PACKAGE_HEADERS = (
     "Jahia-Package-ID",
     "Jahia-Package-Name",
@@ -44,14 +49,29 @@ def parse_manifest(data: bytes) -> dict:
 
 
 def version_tuple(version: str) -> tuple:
-    return tuple(int(part) for part in version.split(".") if part.isdigit())
+    """Return a comparable tuple for a purely numeric version; raise ValueError otherwise."""
+    if not NUMERIC_VERSION.match(version or ""):
+        raise ValueError(f"not a numeric version: {version!r}")
+    return tuple(int(part) for part in version.split("."))
 
 
-def pom_dependencies() -> dict:
-    """Return {artifactId: version} for every dependency declared in pom.xml."""
+def osgi_version(maven_version: str) -> str:
+    """Return the Bundle-Version that the bundle plugin derives from a Maven version."""
+    return maven_version.replace("-", ".")
+
+
+def depends_names(value: str) -> list:
+    """Return the module names of a Jahia-Depends header, without their version ranges."""
+    entries = DEPENDS_SEPARATOR.split(value or "")
+    return [entry.split("=")[0].strip() for entry in entries if entry.strip()]
+
+
+def read_pom() -> tuple:
+    """Return (project version, {artifactId: version}) read from pom.xml."""
     root = ET.parse(ROOT / "pom.xml").getroot()
     deps = root.findall("m:dependencies/m:dependency", POM_NS)
-    return {d.findtext("m:artifactId", namespaces=POM_NS): d.findtext("m:version", namespaces=POM_NS) for d in deps}
+    pinned = {d.findtext("m:artifactId", namespaces=POM_NS): d.findtext("m:version", namespaces=POM_NS) for d in deps}
+    return root.findtext("m:version", namespaces=POM_NS), pinned
 
 
 def find_package_jar() -> Path:
@@ -70,38 +90,69 @@ def read_bundles(package: zipfile.ZipFile, problems: list) -> dict:
         if not entry.endswith(".jar"):
             continue
         with zipfile.ZipFile(io.BytesIO(package.read(entry))) as module:
+            if "META-INF/MANIFEST.MF" not in module.namelist():
+                problems.append(f"{entry}: no META-INF/MANIFEST.MF, not a valid bundle")
+                continue
             headers = parse_manifest(module.read("META-INF/MANIFEST.MF"))
-        name = headers.get("Bundle-SymbolicName", "").split(";")[0]
+        name = headers.get("Bundle-SymbolicName", "").split(";")[0].strip()
         if not name:
             problems.append(f"{entry}: no Bundle-SymbolicName, not a valid bundle")
+            continue
+        if name in bundles:
+            problems.append(f"{entry}: a second jar for bundle {name}")
             continue
         bundles[name] = headers
     return bundles
 
 
-def check_package_headers(headers: dict, problems: list) -> None:
+def check_package_headers(headers: dict, project_version: str, problems: list) -> None:
     for key in REQUIRED_PACKAGE_HEADERS:
         if not headers.get(key):
             problems.append(f"package manifest: missing {key}")
-    if headers.get("Jahia-Package-Name") != EXPECTED_PACKAGE_NAME:
-        problems.append(f"package manifest: Jahia-Package-Name is {headers.get('Jahia-Package-Name')!r}")
+    expected = {
+        "Jahia-Package-Name": EXPECTED_PACKAGE_NAME,
+        "Jahia-Package-ID": EXPECTED_PACKAGE_ID,
+        "Jahia-Package-Version": project_version,
+    }
+    for key, value in expected.items():
+        if headers.get(key) != value:
+            problems.append(f"package manifest: {key} is {headers.get(key)!r}, expected {value!r}")
 
 
-def check_bundles(bundles: dict, expected: dict, required: str, problems: list) -> None:
+def check_versions(bundles: dict, expected: dict, problems: list) -> None:
     for artifact, version in expected.items():
         found = bundles.get(artifact)
         if found is None:
             problems.append(f"{artifact}: declared in pom.xml but missing from the package")
-        elif found.get("Bundle-Version") != version and found.get("Bundle-Version") != f"{version}.0":
-            problems.append(f"{artifact}: packaged {found.get('Bundle-Version')}, pom.xml pins {version}")
-    for name, headers in bundles.items():
+            continue
+        packaged = found.get("Bundle-Version")
+        if packaged not in (osgi_version(version), f"{osgi_version(version)}.0"):
+            problems.append(f"{artifact}: packaged {packaged}, pom.xml pins {version}")
+    for name in bundles:
         if name not in expected:
             problems.append(f"{name}: in the package but not declared in pom.xml")
-        needs = headers.get("Jahia-Required-Version", "0")
-        if version_tuple(needs) > version_tuple(required):
-            problems.append(f"{name}: requires Jahia {needs}, the package declares {required}")
-        for dep in filter(None, headers.get("Jahia-Depends", "").split(",")):
-            dep_name = dep.split("=")[0].strip()
+
+
+def check_required_version(bundles: dict, required: str, problems: list) -> None:
+    """The package must require exactly the highest Jahia version that a bundled module requires."""
+    try:
+        highest = max(
+            (version_tuple(h.get("Jahia-Required-Version", "0")), name) for name, h in bundles.items()
+        ) if bundles else None
+        declared = version_tuple(required)
+    except ValueError as error:
+        problems.append(f"Jahia-Required-Version: {error}")
+        return
+    if highest and highest[0] != declared:
+        shown = ".".join(map(str, highest[0]))
+        problems.append(
+            f"package requires Jahia {required}, but the highest module requirement is {shown} ({highest[1]}): "
+            "set the jahia-packages-parent version to it")
+
+
+def check_dependencies(bundles: dict, problems: list) -> None:
+    for name, headers in bundles.items():
+        for dep_name in depends_names(headers.get("Jahia-Depends", "")):
             if dep_name not in bundles and dep_name not in DISTRIBUTION_MODULES:
                 problems.append(f"{name}: depends on {dep_name}, which neither the package nor the distribution provides")
 
@@ -111,9 +162,12 @@ def main() -> int:
     problems = []
     with zipfile.ZipFile(jar) as package:
         headers = parse_manifest(package.read("META-INF/MANIFEST.MF"))
-        check_package_headers(headers, problems)
+        project_version, pinned = read_pom()
+        check_package_headers(headers, project_version, problems)
         bundles = read_bundles(package, problems)
-    check_bundles(bundles, pom_dependencies(), headers.get("Jahia-Required-Version", "0"), problems)
+    check_versions(bundles, pinned, problems)
+    check_required_version(bundles, headers.get("Jahia-Required-Version", "0"), problems)
+    check_dependencies(bundles, problems)
     if problems:
         print(f"FAIL {jar.name}")
         for problem in problems:

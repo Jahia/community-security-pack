@@ -69,9 +69,9 @@ The build writes `target/community-security-pack-<version>-package.jar`.
 
 `scripts/verify_package.py` checks the built jar against `pom.xml`:
 
-- the package manifest has every `Jahia-Package-*` header;
-- the jar holds exactly the modules and versions that `pom.xml` declares, and no `.tgz`;
-- no module requires a newer Jahia than the package declares;
+- the package manifest has every `Jahia-Package-*` header, and its name, ID and version match `pom.xml`;
+- the jar holds exactly the modules and versions that `pom.xml` declares, each once, and no `.tgz`;
+- the package requires exactly the highest Jahia version that a bundled module requires;
 - every `Jahia-Depends` entry is in the package or in the standard distribution.
 
 ## Update a module
