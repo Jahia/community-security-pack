@@ -2,7 +2,7 @@
 // lists must be installed once at its pinned version, ACTIVE in OSGi and STARTED as a Jahia module,
 // with no other version of it active. The script polls until DEADLINE_MS, then throws, which fails
 // the provisioning call. prepare.py writes expected-modules.properties from pom.xml.
-import org.jahia.data.templates.ModuleVersion
+import org.jahia.services.templates.ModuleVersion
 import org.jahia.osgi.FrameworkService
 import org.jahia.registries.ServicesRegistry
 import org.osgi.framework.Bundle
@@ -36,7 +36,20 @@ def check = { String id, String version ->
         return "${id} ${version}: other active versions ${others*.version}"
     }
     def state = registry.lookupByIdAndVersion(id, new ModuleVersion(version))?.state?.state
-    return state?.toString() == "STARTED" ? null : "${id} ${version}: Jahia module state ${state}"
+    return state?.toString()?.equalsIgnoreCase("started") ? null : "${id} ${version}: Jahia module state ${state}"
+}
+
+// On failure only: a start attempt of a bundle that is not ACTIVE returns the error of the OSGi
+// resolver, such as the requirement that no installed bundle provides.
+def resolverErrors = {
+    bundleContext.bundles.findAll { it.symbolicName in expected.keySet() && it.state != Bundle.ACTIVE }.collect { b ->
+        try {
+            b.start(Bundle.START_TRANSIENT)
+            "${b.symbolicName} ${b.version}: started on a new attempt"
+        } catch (Exception e) {
+            "${b.symbolicName} ${b.version}: ${e.message}"
+        }
+    }
 }
 
 def deadline = System.currentTimeMillis() + DEADLINE_MS
@@ -47,7 +60,7 @@ while (true) {
         break
     }
     if (System.currentTimeMillis() >= deadline) {
-        fail("after ${DEADLINE_MS.intdiv(1000)} s: ${problems.join('; ')}")
+        fail("after ${DEADLINE_MS.intdiv(1000)} s: ${problems.join('; ')} || resolver: ${resolverErrors().join(' || ')}")
     }
     Thread.sleep(5000)
 }

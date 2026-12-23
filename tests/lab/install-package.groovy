@@ -25,7 +25,11 @@ if (moduleManager?.context == null) {
     fail("the module-manager module is not started, so the Modules screen cannot install a package")
 }
 def context = moduleManager.context
-def handler = context.autowireCapableBeanFactory.createBean(context.classLoader.loadClass(HANDLER))
+def handler = context.classLoader.loadClass(HANDLER).getDeclaredConstructor().newInstance()
+// The webflow injects the @Autowired fields of its flow variables; the module context alone does not.
+def injector = new org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor()
+injector.setBeanFactory(context.autowireCapableBeanFactory)
+injector.processInjection(handler)
 def messages = context.classLoader.loadClass(MESSAGE_CONTEXT).getConstructor(org.springframework.context.MessageSource).newInstance(context)
 
 handler.installBundles(jar, messages, jar.name, false, true, false)

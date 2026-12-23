@@ -15,7 +15,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import verify_package  # noqa: E402
 
 LAB = ROOT / "target" / "lab"
-TEST_FILES = ("install-package.groovy", "verify-modules.groovy", "test-package.yaml", "test-provisioning.yaml")
+TEST_FILES = (
+    "clamav-stub.groovy", "install-package.groovy", "verify-modules.groovy",
+    "test-package.yaml", "test-provisioning.yaml", "test-clamav-blocks.yaml",
+)
+# The EICAR antivirus test file, built from parts so that this repository never holds the signature.
+EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-ANTIVIRUS" + "-TEST-FILE!$H+H*"
 
 
 def main() -> int:
@@ -27,9 +32,14 @@ def main() -> int:
     shutil.copy2(ROOT / "provisioning.yaml", LAB / "provisioning.yaml")
     for name in TEST_FILES:
         shutil.copy2(Path(__file__).parent / name, LAB / name)
+    (LAB / "eicar.txt").write_text(EICAR, encoding="ascii")
     _, coordinates = verify_package.read_pom()
     lines = [f"{artifact}={version}" for _, artifact, version in sorted(coordinates, key=lambda c: c[1])]
     (LAB / "expected-modules.properties").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # Jahia runs as another user in its container: it needs read access to the mounted folder.
+    LAB.chmod(0o755)
+    for path in LAB.iterdir():
+        path.chmod(0o644)
     print(f"{LAB}: {jar.name}, provisioning.yaml, {len(lines)} expected modules")
     return 0
 

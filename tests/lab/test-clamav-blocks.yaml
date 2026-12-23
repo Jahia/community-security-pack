@@ -1,0 +1,11 @@
+# Lab smoke test of clamav-filter once the pack is installed. This call attaches eicar.txt, the
+# standard antivirus test file, so its multipart body holds the EICAR string.
+# Attachment: file:eicar.txt
+# clamav-filter must scan the body, get "FOUND" from clamav-stub.groovy and reject the
+# request before Jahia runs it. The only operation is the stub, which does nothing on a second run.
+#
+# Expected outcome: `apply` FAILS with a refusal. If it succeeds, the filter let the file through.
+#
+# Run with:  jahia-provisioning apply target/lab/test-clamav-blocks.yaml --lab NAME
+
+- executeScript: "file:/opt/cortex-provisioning/clamav-stub.groovy"

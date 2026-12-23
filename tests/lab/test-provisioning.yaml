@@ -5,5 +5,8 @@
 # Run with:  jahia-provisioning apply target/lab/test-provisioning.yaml --lab NAME
 # The lab mounts target/lab at /opt/cortex-provisioning (see README.md).
 
+# clamav-filter is fail-closed: start the test ClamAV stub before the pack, or every later
+# multipart call, this tool's included, gets HTTP 503.
+- executeScript: "file:/opt/cortex-provisioning/clamav-stub.groovy"
 - include: "file:/opt/cortex-provisioning/provisioning.yaml"
 - executeScript: "file:/opt/cortex-provisioning/verify-modules.groovy"
