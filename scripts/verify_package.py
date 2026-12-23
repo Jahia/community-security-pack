@@ -23,6 +23,8 @@ MVN_URL = re.compile(r"mvn:([^/\s'\"]+)/([^/\s'\"]+)/([^/\s'\"]+)")
 NUMERIC_VERSION = re.compile(r"^\d+(\.\d+)*$")
 # Splits "a,b=1.0,c=[1.0,2.0)" on the commas that sit outside a version range.
 DEPENDS_SEPARATOR = re.compile(r",(?![^\[(]*[\])])")
+# The flag of a Jahia-Depends entry that Jahia does not need to start the module.
+OPTIONAL_FLAG = "optional"
 REQUIRED_PACKAGE_HEADERS = (
     "Jahia-Package-ID",
     "Jahia-Package-Name",
@@ -64,9 +66,14 @@ def osgi_version(maven_version: str) -> str:
 
 
 def depends_names(value: str) -> list:
-    """Return the module names of a Jahia-Depends header, without their version ranges."""
-    entries = DEPENDS_SEPARATOR.split(value or "")
-    return [entry.split("=")[0].strip() for entry in entries if entry.strip()]
+    """Return the names of the mandatory modules of a Jahia-Depends header.
+
+    An entry can carry a version range and the ";optional" flag, as in "a=[1.3.0,2);optional".
+    Jahia starts a module without its optional dependencies, so the pack need not provide them.
+    """
+    entries = [entry.strip() for entry in DEPENDS_SEPARATOR.split(value or "") if entry.strip()]
+    mandatory = [e for e in entries if OPTIONAL_FLAG not in (flag.strip() for flag in e.split(";")[1:])]
+    return [entry.split(";")[0].split("=")[0].strip() for entry in mandatory]
 
 
 def read_pom() -> tuple:

@@ -132,17 +132,17 @@
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>mfa-factors-extensions</artifactId>
-            <version>0.4.1</version>
+            <version>0.5.0</version>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>mfa-factors-totp</artifactId>
-            <version>0.4.1</version>
+            <version>0.5.0</version>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>mfa-factors-webauthn</artifactId>
-            <version>0.4.1</version>
+            <version>0.5.0</version>
         </dependency>
     </dependencies>
 

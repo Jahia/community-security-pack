@@ -45,9 +45,9 @@ measure, and the organization must still configure it, operate it and keep a rec
 
 | Module | Version | What it adds to a vanilla Jahia | Annex A |
 |---|---|---|---|
-| `mfa-factors-extensions` | 0.4.1 | A vanilla Jahia authenticates a user with a password only. This module adds the base of multi-factor authentication: the login gate, the backup codes and an IP allow list. It also adds an enforcement policy per site or for the whole server. | 8.5 |
-| `mfa-factors-totp` | 0.4.1 | This module adds a time-based one-time password as a second factor. The user enrolls with an authenticator application, and Jahia stores the secret encrypted. | 8.5 |
-| `mfa-factors-webauthn` | 0.4.1 | This module adds WebAuthn as a second factor: passkeys, hardware security keys and the fingerprint or face readers of a device. A WebAuthn credential works only on the origin that registered it, so a phishing site cannot use it. | 8.5 |
+| `mfa-factors-extensions` | 0.5.0 | A vanilla Jahia authenticates a user with a password only. This module adds the base of multi-factor authentication: the login gate, the backup codes and an IP allow list. It also adds an enforcement policy per site or for the whole server. | 8.5 |
+| `mfa-factors-totp` | 0.5.0 | This module adds a time-based one-time password as a second factor. The user enrolls with an authenticator application, and Jahia stores the secret encrypted. | 8.5 |
+| `mfa-factors-webauthn` | 0.5.0 | This module adds WebAuthn as a second factor: passkeys, hardware security keys and the fingerprint or face readers of a device. A WebAuthn credential works only on the origin that registered it, so a phishing site cannot use it. | 8.5 |
 | `brute-force-login-protection` | 3.1.4 | The Jahia distribution has no module that bans an IP address after repeated failed logins. This module counts the failed logins of each IP address in a time window and bans the address, with longer bans for a repeat offender. It covers the login form, the SSO valves, HTTP Basic and personal API tokens. | 8.5 |
 | `prevent-cross-sites-access` | 2.0.0 | In a vanilla Jahia, a request to the host name of one site can read the live content of another site of the same server. This module rejects that request. | 8.3 |
 | `root-login-notification` | 2.0.6 | A vanilla Jahia sends no alert when the `root` account logs in. This module sends an email each time the `root` account logs in. | 8.16 |
@@ -114,6 +114,11 @@ Jahia public Maven repository, which serves the same files as the Store.
     on is enough for that module.
   - When cluster mode is off, the two modules stay installed but not started. The package upload
     reports a resolution error for each one, and the other modules start as usual.
+- **On a cluster, the same TOTP encryption key on every node, before the first enrollment.**
+  `mfa-factors-totp` encrypts the TOTP secrets with a key. Set `secret.encryption.key` in
+  `karaf/etc/org.jahia.modules.totp.cfg` to the same value on every node. The documentation of
+  the module states that a cluster node without that key does not generate one, and that TOTP
+  then stays unavailable. A standalone Jahia generates its key at the first start of the module.
 
 The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `serverSettings`,
 `siteSettings`) are part of the Jahia distribution.
@@ -139,6 +144,25 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 - **`server-availability-manager` is never downgraded by the provisioning script.**
   `installOrUpgradeBundle` skips a module when the same or a more recent version is installed. The
   package upload installs an older version next to a newer one, but it does not start it.
+
+- **The MFA modules 0.5.0 keep the MFA state of users in a new place.** Each factor module keeps
+  the enrollments, the backup codes and the events in trees below `/settings`. Release 0.4 kept
+  them on the user nodes. At its first start, a 0.5.0 module copies the state of release 0.4 into
+  its tree. An upgrade from 0.4 has these consequences:
+  - A downgrade to 0.4 is not supported after the copy.
+  - The pack upgrades only the three `.jar` modules. Upgrade `mfa-factors-login-ui` to 0.5.0 from
+    the Jahia Store at the same time.
+  - On a cluster, upgrade all the nodes at once.
+  - The first start removes the MFA events older than 180 days. To keep every event, set
+    `eventRetentionDays=0` in `karaf/etc/org.jahia.modules.mfa.extensions.cfg` before the upgrade.
+  - After the upgrade, set `clearCopiedUserNodeState=true` in the same file. The modules then
+    remove the copied state from the user nodes.
+
+  Read [Upgrade from 0.4](https://github.com/Jahia/mfa-community-parent/blob/0_5_0/README.md#upgrade-from-04)
+  in the documentation of the MFA modules before you upgrade.
+- **`mfa-factors-totp` has an optional dependency on `osgi-configurations-manager`.** The pack does
+  not include that module, and `mfa-factors-totp` starts without it. With version 1.3.0 or later of
+  that module, an administrator can keep the TOTP encryption key encrypted in the configuration.
 
 ## Not in the pack
 
@@ -206,7 +230,8 @@ checks. Use the reviewed `provisioning.yaml` at the root of the repository inste
 - The jar contains exactly the modules and versions that `pom.xml` declares, each one once, and no
   `.tgz`.
 - The package requires exactly the highest Jahia version that a bundled module requires.
-- Every `Jahia-Depends` entry is in the package or in the Jahia distribution.
+- Every mandatory `Jahia-Depends` entry is in the package or in the Jahia distribution. The check
+  skips an entry with the `optional` flag.
 - `provisioning.yaml` installs exactly the modules and versions that `pom.xml` pins, each one once.
 
 ## Lab test

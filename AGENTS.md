@@ -36,8 +36,9 @@ The repository has no Java code. Maven downloads the module jars and assembles t
    bundled modules. The parent version becomes the `Jahia-Required-Version` of the package.
 3. The package contains `.jar` modules only. `org.jahia.data.templates.ModulesPackage` reads only
    the `*.jar` entries of a package and skips a `.tgz` JavaScript module without an error.
-4. Each `Jahia-Depends` entry of a module is in the package, or in `DISTRIBUTION_MODULES` of
-   `verify_package.py`. That list contains only modules seen on the `jahia/jahia-ee:8.2.3.12`
+4. Each mandatory `Jahia-Depends` entry of a module is in the package, or in
+   `DISTRIBUTION_MODULES` of `verify_package.py`. An entry with the `optional` flag, such as
+   `osgi-configurations-manager=[1.3.0,2);optional`, is not mandatory. That list contains only modules seen on the `jahia/jahia-ee:8.2.3.12`
    image. Do not add a module to that list without a check on a lab.
 5. Each version is a release version from the Jahia public Maven repository. The Nexus files are
    the same as the files of the Jahia Store.
@@ -60,8 +61,10 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 4. Build with `mvn clean package`, then read the manifest of the module jar in
    `target/dependency/`:
    - `Jahia-Required-Version`: if it is higher than the parent version, raise the parent version.
-   - `Jahia-Depends`: each entry must be in the package or in the distribution. If an entry is in
-     neither, add that module to the pack. `richtext-ckeditor5` is in the pack for this reason.
+   - `Jahia-Depends`: each mandatory entry must be in the package or in the distribution. If an
+     entry is in neither, add that module to the pack. `richtext-ckeditor5` is in the pack for this
+     reason. Jahia starts a module without an entry that has the `optional` flag. Document such an
+     entry in the README, and do not add its module unless the maintainer asks.
    - `Import-Package`: a mandatory import of `com.hazelcast.*` or `org.apache.karaf.cellar.*` means
      that the module starts only in cluster mode. Add the module to `CLUSTER_ONLY` in
      `tests/lab/prepare.py`, and to the cluster requirement of the README.
@@ -102,13 +105,18 @@ line. Do not run `docker` commands by hand: use `cortex-lab`.
 
 ### Labs and ports
 
-These three labs were used for the tests on 2026-12-23:
+These labs were used for the tests on 2026-12-23:
 
-| Lab | Configuration | URL |
-|---|---|---|
-| `secpack-pkg` | `jahia`, standalone | `http://localhost:8090` |
-| `secpack-prov` | `jahia`, standalone | `http://localhost:8280` |
-| `secpack-cluster` | `jahia/cluster`, one processing node and one browsing node | `http://localhost:8130` |
+| Lab | Configuration | URL | Used for |
+|---|---|---|---|
+| `secpack-pkg` | `jahia`, standalone | `http://localhost:8090` | The package, with the MFA modules 0.4.1. |
+| `secpack-prov` | `jahia`, standalone | `http://localhost:8280` | The provisioning script, with the MFA modules 0.4.1. |
+| `secpack-cluster` | `jahia/cluster`, one processing node and one browsing node | `http://localhost:8130` | The cluster, with the MFA modules 0.4.1. |
+| `secpack-fresh-pkg` | `jahia`, standalone | `http://localhost:8490` | A first install of the package, with the MFA modules 0.5.0. |
+| `secpack-fresh-prov` | `jahia`, standalone | `http://localhost:8690` | A first install by the provisioning script, with the MFA modules 0.5.0. |
+| `secpack-up-prov` | `jahia`, standalone | `http://localhost:8890` | The upgrade from 0.4.1 to 0.5.0 by the provisioning script. |
+| `secpack-up-pkg` | `jahia`, standalone | `http://localhost:9090` | The upgrade from 0.4.1 to 0.5.0 by the package. |
+| `secpack-up-cluster` | `jahia/cluster`, one processing node and one browsing node | `http://localhost:9360` | The upgrade from 0.4.1 to 0.5.0 on a cluster. |
 
 Port 8080 is often in use by another lab. Pick free ports with `--set JAHIA_HTTP_PORT=...`, and do
 not stop or reset a lab that you did not create. Each lab mounts `.lab/` with
@@ -123,6 +131,14 @@ container.
 4. On a lab with the pack installed, apply `.lab/test-clamav-blocks.yaml`.
 5. On a cluster lab, apply `.lab/test-provisioning.yaml`.
 
+To test the upgrade of a module, install the previous pack first, on a fresh lab:
+
+1. Write the previous script into the lab folder:
+   `git show <commit>:provisioning.yaml > .lab/provisioning-previous.yaml`.
+2. Write a manifest in `.lab/` that runs `clamav-stub.groovy`, then includes
+   `provisioning-previous.yaml`. Set both files to mode 644, and apply the manifest.
+3. Without a restart of the lab, apply `.lab/test-provisioning.yaml` or `.lab/test-package.yaml`.
+
 ### Expected results
 
 | Test | Expected result |
@@ -133,6 +149,8 @@ container.
 | Package, second upload | Each module reports "already exists in version X". |
 | EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
 | Cluster lab | All 17 modules are started, on both nodes. |
+| Upgrade by the provisioning script | The response lists the uninstall of each previous version, then the install and the start of each new version. |
+| Upgrade by the package | Each new version reports "successfully uploaded and started", and `verify-modules.groovy` finds no other active version. |
 
 ### Traps in the lab tests
 
@@ -141,6 +159,16 @@ container.
   reason. Never put the EICAR test string, or the marker `EICAR-STANDARD-ANTIVIRUS-TEST-FILE`, as
   a literal in a file that a manifest attaches. The stub then flags the file, and Jahia refuses the
   call with HTTP 403.
+- **The ClamAV stub does not survive a restart of Jahia.** It runs inside the Jahia JVM. After a
+  `cortex-lab stop` and `start`, a lab with the pack refuses every `apply` with HTTP 503. That
+  includes the call that starts the stub, because `jahia-provisioning` always sends a multipart
+  call. Use a fresh lab for each new series of tests.
+- **Docker has a limited number of networks.** With many labs, `cortex-lab up` fails with
+  `all predefined address pools have been fully subnetted`. `cortex-lab down` on a finished lab
+  removes its containers and its network, and keeps its data.
+- **`cortex-lab logs --grep` does not always return an old line.** Do not conclude from a missing
+  log line. Read the state with a Groovy script instead, and return it with `setResult(...)`.
+  The return value of a script is not in the response of `apply`.
 - **`jahia-provisioning` attaches each `file:` reference of a manifest**, comments included. Put
   a `file:` reference alone on its line, because the pattern of the tool takes the characters
   that follow it.
@@ -173,10 +201,19 @@ The maintainer decided these exclusions. Do not add these modules unless the mai
 
 [README.md](README.md#not-in-the-pack) gives the technical exclusions.
 
-Two releases are planned, and the pack waits for them:
+One release is planned, and the pack waits for it: a new module, `jahia-sudo`, which adds sudo
+features to Jahia.
 
-- A new version of `mfa-community-parent`, which changes the three `mfa-factors-*` modules.
-- A new module, `jahia-sudo`, which adds sudo features to Jahia.
+The pack follows the releases of `Jahia/mfa-community-parent`, which builds the three
+`mfa-factors-*` modules. Release 0.5.0 of 2026-12-23 is in the pack. Read the release notes of
+that repository before each update of the MFA modules. A release can change where the modules keep
+their data, and the README of the pack must state what an upgrade does.
+
+Three new modules are in development in other repositories. Add each one once it has a release:
+
+- A security event log for a SIEM.
+- A hardening report, as probes of `server-availability-manager`.
+- A session management module, to list and revoke the user sessions.
 
 ## Conventions
 

@@ -44,6 +44,6 @@
     # The MFA login UI (mfa-factors-login-ui) is a JavaScript module, left out to match
     # the package. Install it from the Jahia Store to get the MFA login screens.
     - 'mvn:org.jahia.modules/user-password-authentication-api/0.2.0'
-    - 'mvn:org.jahia.community/mfa-factors-extensions/0.4.1'
-    - 'mvn:org.jahia.community/mfa-factors-totp/0.4.1'
-    - 'mvn:org.jahia.community/mfa-factors-webauthn/0.4.1'
+    - 'mvn:org.jahia.community/mfa-factors-extensions/0.5.0'
+    - 'mvn:org.jahia.community/mfa-factors-totp/0.5.0'
+    - 'mvn:org.jahia.community/mfa-factors-webauthn/0.5.0'
