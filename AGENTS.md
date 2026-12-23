@@ -1,0 +1,188 @@
+# AGENTS.md
+
+This file guides a developer or a coding agent who changes this repository. [README.md](README.md)
+describes the pack for its users. This file gives the rules, the procedures and the traps that a
+change must respect.
+
+## What this repository builds
+
+The repository builds two deliverables that must stay equivalent:
+
+- **The package jar**, `target/community-security-pack-<version>-package.jar`. It is a Jahia
+  package: a jar of module jars, with `Jahia-Package-*` headers in its manifest.
+- **The provisioning script**, `provisioning.yaml`. It installs the same modules, at the same
+  versions, with the Jahia provisioning API.
+
+The repository has no Java code. Maven downloads the module jars and assembles the package.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `pom.xml` | The modules and their versions. The parent `org.jahia.packages:jahia-packages-parent` sets the `Jahia-Required-Version` of the package. |
+| `provisioning.yaml` | One `installOrUpgradeBundle` operation that lists the same modules as `pom.xml`, as `mvn:` URLs. |
+| `src/main/assembly/package.xml` | The assembly of the package jar: the module jars at the root, `LICENSE` in `META-INF`. |
+| `src/main/assembly/sources.xml` | The parent requires this file. The build does not use it, because `package.sources.skip=true`. |
+| `scripts/verify_package.py` | The offline check of the jar and of `provisioning.yaml` against `pom.xml`. |
+| `tests/lab/` | The lab tests: Groovy scripts and provisioning manifests that run inside a Jahia. |
+| `.lab/` | The folder that `tests/lab/prepare.py` assembles for a lab. Git ignores it. |
+
+## Rules that every change keeps
+
+`scripts/verify_package.py` checks the first five rules. Run it after each build.
+
+1. `pom.xml` and `provisioning.yaml` pin the same modules, at the same versions, each one once.
+2. The version of `jahia-packages-parent` is equal to the highest `Jahia-Required-Version` of the
+   bundled modules. The parent version becomes the `Jahia-Required-Version` of the package.
+3. The package contains `.jar` modules only. `org.jahia.data.templates.ModulesPackage` reads only
+   the `*.jar` entries of a package and skips a `.tgz` JavaScript module without an error.
+4. Each `Jahia-Depends` entry of a module is in the package, or in `DISTRIBUTION_MODULES` of
+   `verify_package.py`. That list contains only modules seen on the `jahia/jahia-ee:8.2.3.12`
+   image. Do not add a module to that list without a check on a lab.
+5. Each version is a release version from the Jahia public Maven repository. The Nexus files are
+   the same as the files of the Jahia Store.
+6. Ship the reviewed `provisioning.yaml`. Do not ship `target/community-security-pack.provisioning.yaml`:
+   the parent generates it with `ignoreChecks: true`.
+7. Keep internal security finding identifiers, such as `SEC-NNN`, out of every file of this
+   repository.
+
+## Add or update a module
+
+1. Read the module list of the Jahia Store,
+   <https://store.jahia.com/contents/modules-repository.moduleList.json>, and take the latest
+   version of the module. The `downloadUrl` path gives the `groupId`: `.../mavenproxy/store/org/jahia/community/<name>/...`
+   means `org.jahia.community`.
+2. Check whether the Jahia distribution ships the module. `core-modules/pom.xml` of
+   `Jahia/jahia-pack` lists the distribution, and a Groovy script on a fresh lab lists the
+   installed bundles. Example: Jahia 8.2.3.12 ships `server-availability-manager` 3.7.0.
+3. Add the module to `pom.xml` and to `provisioning.yaml`, under the comment of its security
+   property: confidentiality, integrity, availability or vulnerability management.
+4. Build with `mvn clean package`, then read the manifest of the module jar in
+   `target/dependency/`:
+   - `Jahia-Required-Version`: if it is higher than the parent version, raise the parent version.
+   - `Jahia-Depends`: each entry must be in the package or in the distribution. If an entry is in
+     neither, add that module to the pack. `richtext-ckeditor5` is in the pack for this reason.
+   - `Import-Package`: a mandatory import of `com.hazelcast.*` or `org.apache.karaf.cellar.*` means
+     that the module starts only in cluster mode. Add the module to `CLUSTER_ONLY` in
+     `tests/lab/prepare.py`, and to the cluster requirement of the README.
+   - `META-INF/configurations/`: a default configuration can change the behaviour of every site.
+     Read it, and document the effect in the README.
+5. Run `python3 -I scripts/verify_package.py`.
+6. Update the README. Add the row of the module to the table of its security property, with the
+   column "What it adds to a vanilla Jahia". If the module changes a default behaviour, add a note
+   under "Behaviour to know before you install".
+7. Run the lab tests. [Lab tests](#lab-tests) gives the commands and the expected results.
+8. Commit. [Conventions](#conventions) gives the rules.
+
+## How Jahia installs the two deliverables
+
+- Only the **Modules** screen of the administration installs a package. The handler is
+  `ModuleManagementFlowHandler` of the `module-manager` module. Its method `installBundles` checks
+  `Jahia-Required-Version`, then the `Jahia-Key` license, then installs each module of the package.
+  The provisioning API and the core `ModuleManager` do not install a package.
+- The upload form of the **Modules** screen uses these defaults: `forceUpdate=false`,
+  `autoStart=true` and `ignoreChecks=false`.
+- `installOrUpgradeBundle` installs every module of its list, then starts them. It skips a module
+  when the same version or a more recent version is installed, so it never downgrades a module.
+- When a download from Maven fails, `installOrUpgradeBundle` logs `Cannot install ... IOException`
+  and continues with the next module. A second run installs the missing module.
+
+## Lab tests
+
+The lab tests run on local Jahia labs of the Cortex harness. Run the tools from the Cortex
+checkout:
+
+```bash
+cd ~/cortex && mise exec -- cortex-lab list
+cd ~/cortex && mise exec -- jahia-provisioning apply <manifest> --lab <name>
+```
+
+`jahia-provisioning` reads the `root` password itself, so never put a password on a command
+line. Do not run `docker` commands by hand: use `cortex-lab`.
+
+### Labs and ports
+
+These three labs were used for the tests on 2026-12-23:
+
+| Lab | Configuration | URL |
+|---|---|---|
+| `secpack-pkg` | `jahia`, standalone | `http://localhost:8090` |
+| `secpack-prov` | `jahia`, standalone | `http://localhost:8280` |
+| `secpack-cluster` | `jahia/cluster`, one processing node and one browsing node | `http://localhost:8130` |
+
+Port 8080 is often in use by another lab. Pick free ports with `--set JAHIA_HTTP_PORT=...`, and do
+not stop or reset a lab that you did not create. Each lab mounts `.lab/` with
+`--set JAHIA_PROVISIONING_DIR=<absolute path of .lab>`, at `/opt/cortex-provisioning` in the
+container.
+
+### Run the tests
+
+1. Run `mvn clean package`, then `python3 -I tests/lab/prepare.py`.
+2. On a fresh standalone lab, apply `.lab/test-package.yaml`.
+3. On another fresh standalone lab, apply `.lab/test-provisioning.yaml` twice.
+4. On a lab with the pack installed, apply `.lab/test-clamav-blocks.yaml`.
+5. On a cluster lab, apply `.lab/test-provisioning.yaml`.
+
+### Expected results
+
+| Test | Expected result |
+|---|---|
+| Package, fresh standalone lab | `apply` succeeds. All modules are started, except the modules of `CLUSTER_ONLY`, which are installed but not started. The handler reports a resolution error for each module of `CLUSTER_ONLY`. |
+| Provisioning, first run | Same result as the package. |
+| Provisioning, second run | The response lists no install, no start and no uninstall. |
+| Package, second upload | Each module reports "already exists in version X". |
+| EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
+| Cluster lab | All 17 modules are started, on both nodes. |
+
+### Traps in the lab tests
+
+- **`clamav-filter` scans every multipart call** once it is installed, and it returns HTTP 503
+  while no ClamAV daemon answers. Each test manifest runs `clamav-stub.groovy` first for this
+  reason. Never put the EICAR test string, or the marker `EICAR-STANDARD-ANTIVIRUS-TEST-FILE`, as
+  a literal in a file that a manifest attaches. The stub then flags the file, and Jahia refuses the
+  call with HTTP 403.
+- **`jahia-provisioning` attaches each `file:` reference of a manifest**, comments included. Put
+  a `file:` reference alone on its line, because the pattern of the tool takes the characters
+  that follow it.
+- **A Groovy script cannot read the attachments of the request.** The scripts read their inputs
+  from the mounted folder `/opt/cortex-provisioning`.
+- **The umask of the workstation is 027.** Jahia runs as uid 9999 in the container, so
+  `prepare.py` sets the folder to 755 and its files to 644. The cluster configuration of Cortex
+  needs `labs/jahia/load-balancer/haproxy.cfg` readable by others, or HAProxy does not start.
+- **`mvn clean` deletes `target/`.** `.lab/` is outside `target/` so that a build does not delete
+  the folder under a running lab.
+- **`install-package.groovy` calls the handler of the Modules screen.** It creates the handler
+  with the classloader of `module-manager`, and injects it with
+  `AutowiredAnnotationBeanPostProcessor.processInjection`. `createBean` alone leaves
+  `templateManagerService` empty.
+- **The state of a Jahia module is `Started`**, not `STARTED`: compare with `equalsIgnoreCase`.
+
+## Scope decisions
+
+The pack contains the modules of the Jahia Store that protect the confidentiality, the integrity
+or the availability of the information. ISO 27001 defines these three properties.
+
+The maintainer decided these exclusions. Do not add these modules unless the maintainer asks:
+
+- `user-safety-patch`, `html-filtering`, `site-history`, `content-reports-react` and
+  `user-cleanup-tool`.
+- The authentication connectors, such as SAML, OAuth, CAS and SPNEGO, and
+  `support-token-authentication-valve`.
+- `osgi-configurations-manager`, because it adds the edition of `karaf/etc` files to the web
+  interface.
+
+[README.md](README.md#not-in-the-pack) gives the technical exclusions.
+
+Two releases are planned, and the pack waits for them:
+
+- A new version of `mfa-community-parent`, which changes the three `mfa-factors-*` modules.
+- A new module, `jahia-sudo`, which adds sudo features to Jahia.
+
+## Conventions
+
+- Commit each change at once. Stage only the files of the change, and sign the commit:
+  `git commit -S -s -m "<type>: <description>"`. The types are `feat`, `fix`, `docs`, `test`
+  and `chore`.
+- Do not commit `target/` or `.lab/`.
+- Write the README in plain technical English: short sentences, active voice, one term for one
+  thing, no em dash. The `plain-technical-english` skill of Cortex has a linter for these rules.
