@@ -1,10 +1,13 @@
 # Community Security Pack
 
-A Jahia package that installs, in one upload, the Jahia community modules that harden or
-monitor the security of a Jahia platform.
+A Jahia package that installs, in one upload, the Jahia modules that harden or monitor the
+security of a Jahia platform, availability included, as ISO 27001 defines information
+security: confidentiality, integrity and availability.
 
-The modules are community modules: Jahia does not check their quality or support them.
-Each one keeps its own documentation on the Jahia Store.
+Most modules are community modules: Jahia does not check their quality or support them. The
+pack also carries four supported modules: `server-availability-manager`,
+`distributed-sessions`, `richtext-ckeditor5` and `user-password-authentication-api`. Each module
+keeps its own documentation on the Jahia Store.
 
 ## Content
 
@@ -18,6 +21,8 @@ Each one keeps its own documentation on the Jahia Store.
 | `root-login-notification` | 2.0.6 | Sends an email each time the `root` account logs in. |
 | `securitytxt` | 2.0.6 | Generates the `security.txt` file of each site. |
 | `security-updates` | 1.2.0 | Lists the installed components for which the Jahia Store publishes security updates. |
+| `server-availability-manager` | 3.7.0 | Health checks and probes of the server, for monitoring and load balancers. Jahia 8.2.3 already ships it: see [Requirements](#requirements). |
+| `distributed-sessions` | 5.0.1 | Shares HTTP sessions between cluster nodes, so a user keeps their session when a node goes down. **Starts only on a clustered Jahia.** |
 | `richtext-ckeditor5` | 1.1.0 | CKEditor 5 rich-text editor, needed by the two notification modules for their email body. |
 | `user-password-authentication-api` | 0.2.0 | User Password Authentication (UPA) API, needed by the MFA factors. |
 | `mfa-factors-extensions` | 0.4.1 | Shared base of the community MFA factors: login gate, IP allow list, backup codes. |
@@ -36,10 +41,15 @@ from the Jahia public Maven repository, which serves the same files as the Store
   module uploads in **Administration → Modules** and multipart calls to the provisioning API.
   Its default daemon address is `localhost:3310`. Set the address in
   `karaf/etc/org.jahia.community.clamav.cfg` before the pack starts.
-- **A clustered Jahia for `brute-force-login-protection`.** Version 3.1.4 requires the Hazelcast
-  and Karaf Cellar packages, and only a clustered Jahia provides them. On a standalone Jahia the
-  module stays installed but not started. The package upload then reports a resolution error
-  for it, and the other modules start as usual.
+- **A clustered Jahia for `brute-force-login-protection` and `distributed-sessions`.** They
+  require Hazelcast packages, and `brute-force-login-protection` also needs Karaf Cellar. Only a
+  clustered Jahia provides them. On a standalone Jahia the two modules stay installed but not
+  started. The package upload then reports a resolution error for each one, and the other
+  modules start as usual.
+- **`server-availability-manager` is part of Jahia.** Jahia 8.2.3.12 ships version 3.7.0, the
+  version of the pack. The provisioning script never downgrades it: `installOrUpgradeBundle`
+  skips a module when a more recent version is installed. The package upload installs an older
+  version next to a newer one, but does not start it.
 
 The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `serverSettings`,
 `siteSettings`) are part of the Jahia distribution.
@@ -116,7 +126,8 @@ Prefer the reviewed `provisioning.yaml` at the root of the repository.
 
 The lab test installs the pack on a running Jahia and checks that every module of `pom.xml` is
 installed once at its pinned version, `ACTIVE` in OSGi and `STARTED` as a Jahia module. On a
-standalone Jahia, it expects `brute-force-login-protection` installed but not started. It uses
+standalone Jahia, it expects `brute-force-login-protection` and `distributed-sessions` installed
+but not started. It uses
 the `cortex-lab` and `jahia-provisioning` tools of the Cortex harness.
 
 ```bash

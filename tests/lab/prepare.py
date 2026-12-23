@@ -21,7 +21,7 @@ TEST_FILES = (
 )
 # Modules that start only on a clustered Jahia: on a standalone one, the test expects them
 # installed at their pinned version, but not started. README.md states why.
-CLUSTER_ONLY = ("brute-force-login-protection",)
+CLUSTER_ONLY = ("brute-force-login-protection", "distributed-sessions")
 # The EICAR antivirus test file, built from parts so that this repository never holds the signature.
 EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-ANTIVIRUS" + "-TEST-FILE!$H+H*"
 

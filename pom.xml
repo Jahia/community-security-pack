@@ -88,6 +88,18 @@
             <version>1.2.0</version>
         </dependency>
 
+        <!-- Availability of the information (ISO 27001): monitoring and session continuity -->
+        <dependency>
+            <groupId>org.jahia.modules</groupId>
+            <artifactId>server-availability-manager</artifactId>
+            <version>3.7.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.modules</groupId>
+            <artifactId>distributed-sessions</artifactId>
+            <version>5.0.1</version>
+        </dependency>
+
         <!-- Rich-text editor needed by jcr-account-creation-notification and root-login-notification.
              The Jahia Docker distribution ships only CKEditor 4 (module ckeditor). Version 1.1.0 is
              the one jahia-pack pins in additional-modules. -->
