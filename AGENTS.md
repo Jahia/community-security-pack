@@ -105,7 +105,9 @@ line. Do not run `docker` commands by hand: use `cortex-lab`.
 
 ### Labs and ports
 
-These labs were used for the tests on 2026-12-23:
+These labs were used for the tests on 2026-12-23. They were removed after the tests, so the
+table is a record of the names, the ports and the test of each lab. Create new labs for a new
+series of tests:
 
 | Lab | Configuration | URL | Used for |
 |---|---|---|---|
