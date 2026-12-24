@@ -50,3 +50,6 @@
     # Privileged access: sudo for Jahia. It grants nothing until an administrator adds a rule.
     # It comes after the MFA modules, which give its totp proof.
     - 'mvn:org.jahia.community/jahia-sudo/1.0.0'
+    # Logging: one JSON line for each security event, in security-events.log, for a SIEM.
+    # It records from its start, with no configuration.
+    - 'mvn:org.jahia.community/security-event-log/1.0.0'

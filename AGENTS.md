@@ -77,6 +77,16 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 7. Run the lab tests. [Lab tests](#lab-tests) gives the commands and the expected results.
 8. Commit. [Conventions](#conventions) gives the rules.
 
+### Traps in the build
+
+- **A module installed in `~/.m2` by `mvn install` hides the file of Nexus.** Maven then packages
+  the local file, and the build passes even when Nexus does not have the module. On 2026-12-24, the
+  local `security-updates` 1.2.0 differed from the Nexus file, in its build metadata only. An entry
+  that ends with `>=` in `_remote.repositories` shows a local install.
+- **Before you release the package, compare each module with Nexus.** Download the module with
+  `mvn dependency:get -Dartifact=<groupId>:<artifactId>:<version> -Dtransitive=false -Dmaven.repo.local=<empty folder>`,
+  then compare the SHA-256 of the two files.
+
 ## How Jahia installs the two deliverables
 
 - Only the **Modules** screen of the administration installs a package. The handler is
@@ -104,6 +114,9 @@ cd ~/cortex && mise exec -- jahia-provisioning apply <manifest> --lab <name>
 line. Do not run `docker` commands by hand: use `cortex-lab`.
 
 ### Labs and ports
+
+On 2026-12-24, the labs `secpack-sel-pkg`, `secpack-sel-up-prov`, `secpack-sel-up-pkg` and
+`secpack-sel-cluster2` tested the pack of 19 modules, with `security-event-log`.
 
 These labs were used for the tests on 2026-12-23. They were removed after the tests, so the
 table is a record of the names, the ports and the test of each lab. Create new labs for a new
@@ -154,7 +167,7 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
 | Provisioning, second run | The response lists no install, no start and no uninstall. |
 | Package, second upload | Each module reports "already exists in version X". |
 | EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
-| Cluster lab | All 18 modules are started, on both nodes. |
+| Cluster lab | All 19 modules are started, on both nodes. |
 | Upgrade by the provisioning script | The response lists the uninstall of each previous version, then the install and the start of each new version. |
 | Upgrade by the package | Each new version reports "successfully uploaded and started", and `verify-modules.groovy` finds no other active version. |
 
@@ -169,12 +182,24 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
   `cortex-lab stop` and `start`, a lab with the pack refuses every `apply` with HTTP 503. That
   includes the call that starts the stub, because `jahia-provisioning` always sends a multipart
   call. Use a fresh lab for each new series of tests.
+- **Each lab needs its own debug port and SSH port.** `cortex-lab up` fails with
+  `Bind for 127.0.0.1:8000 failed: port is already allocated` when two labs run at once. Set
+  `JAHIA_DEBUG_PORT` and `JAHIA_SSH_PORT` for each lab. On a cluster, also set
+  `JAHIA_BROWSING_HTTP_PORT`, `JAHIA_BROWSING_DEBUG_PORT` and `JAHIA_BROWSING_SSH_PORT`.
 - **Docker has a limited number of networks.** With many labs, `cortex-lab up` fails with
   `all predefined address pools have been fully subnetted`. `cortex-lab down` on a finished lab
   removes its containers and its network, and keeps its data.
-- **`cortex-lab logs --grep` does not always return an old line.** Do not conclude from a missing
-  log line. Read the state with a Groovy script instead, and return it with `setResult(...)`.
-  The return value of a script is not in the response of `apply`.
+- **`cortex-lab logs` reads the last 200 lines only, also with `--grep`.** Add `--tail 100000` to
+  search the whole log, and `--service jahia-processing` to read one node of a cluster. To read the
+  state of a module, use a Groovy script that returns its result with `setResult(...)`. The return
+  value of a script is not in the response of `apply`.
+- **The first run on a new cluster lab can fail to download every module.** On 2026-12-24, this
+  occurred on two new cluster labs, just after the start of Jahia, and the cause is not known. The
+  third run started all the modules. Apply `test-provisioning.yaml` again until `verify-modules`
+  passes.
+- **A cluster node can exceed the memory limit of its container.** The default limit is 4 GB, for a
+  heap of 3 GB. The kernel then stops Jahia, and `apply` reports that the connection broke. Set
+  `JAHIA_MEM_LIMIT=6g` on a cluster lab.
 - **`jahia-provisioning` attaches each `file:` reference of a manifest**, comments included. Put
   a `file:` reference alone on its line, because the pattern of the tool takes the characters
   that follow it.
@@ -216,11 +241,17 @@ The pack also follows the releases of `Jahia/jahia-sudo`. Release 1.0.0 of 2026-
 pack. Its `totp` proof imports a package of `mfa-factors-extensions` from version 0.5, so update
 the MFA modules and `jahia-sudo` together.
 
-Three new modules are in development in other repositories. Add each one once it has a release:
+`security-event-log` 1.0.0 of 2026-12-24 is in the pack.
 
-- A security event log for a SIEM.
-- A hardening report, as probes of `server-availability-manager`.
-- A session management module, to list and revoke the user sessions.
+`jahia-session-manager` 1.0.0 is on Nexus, but it is not in the pack. The module requires
+`app-shell` 4.1, and Jahia 8.2.3.12 ships `app-shell` 3.4.1. Jahia 8.2.3.12 installs the module and
+does not start it: `unresolved dependency app-shell=4.1`. In a lab, `jahia-session-manager` started after an
+upgrade to `app-shell` 4.1.0. An upgrade of `app-shell` changes the interface of the whole Jahia, so
+the maintainer decides whether the pack includes `app-shell` 4.1. `jahia-session-manager` also
+raises the required Jahia version to 8.2.3.11.
+
+One new module is in development in another repository: a hardening report, as probes of
+`server-availability-manager`. Add it once it has a release.
 
 ## Conventions
 

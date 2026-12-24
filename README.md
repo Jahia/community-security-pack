@@ -1,12 +1,13 @@
 # Community Security Pack
 
-The Community Security Pack is a Jahia package that installs 18 security modules in one upload.
+The Community Security Pack is a Jahia package that installs 19 security modules in one upload.
 The modules protect the confidentiality, the integrity and the availability of the information in
 a Jahia platform.
 
 Use the pack to add multi-factor authentication, sudo, malware scanning of uploads, login
-protection, security alerts and content checks to a standard Jahia 8.2 installation. Upload the package jar
-in **Administration → Modules**, or run [`provisioning.yaml`](provisioning.yaml) with the Jahia
+protection, security alerts and content checks to a standard Jahia 8.2 installation. The pack
+also adds a security event log for a SIEM. Upload the package jar in
+**Administration → Modules**, or run [`provisioning.yaml`](provisioning.yaml) with the Jahia
 provisioning API: [Installation](#installation) gives both methods.
 
 Most modules are community modules: Jahia does not check their quality or support them. Five
@@ -86,6 +87,15 @@ vulnerability before it is used.
 | `security-updates` | 1.2.0 | A vanilla Jahia does not show which installed components have a security update. This module lists, in the administration, the installed components for which the Jahia Store publishes a security update, with the recommended version. | 8.8 |
 | `securitytxt` | 2.0.6 | A vanilla Jahia serves no `security.txt` file. This module generates the `security.txt` file of each site, which tells a security researcher how to report a vulnerability. | 8.8 |
 
+### Logging
+
+This module supports the three properties together: its log shows who did what, so you can detect
+an incident and investigate it.
+
+| Module | Version | What it adds to a vanilla Jahia | Annex A |
+|---|---|---|---|
+| `security-event-log` | 1.0.0 | A vanilla Jahia has no single log of its security events. This module writes one JSON line for each security event to the file `security-events.log`. The file collector of a SIEM reads that file. The module records the logins, the failed logins and the logouts. It records the changes of users, groups, roles, access rights and personal API tokens. It also records the changes of modules and OSGi configurations, and the calls to the provisioning API and to the Groovy console. | 8.15, 8.16 |
+
 ### Dependencies
 
 These modules give no security measure. Other modules of the pack need them, and the Jahia
@@ -96,8 +106,9 @@ These modules give no security measure. Other modules of the pack need them, and
 | `user-password-authentication-api` | 0.2.0 | The three MFA modules. It is the User Password Authentication (UPA) API of Jahia. |
 | `richtext-ckeditor5` | 1.1.0 | `root-login-notification` and `jcr-account-creation-notification`, for the body of their email. |
 
-The versions are the latest ones on the Jahia Store on 2026-12-23. The pack resolves them from the
-Jahia public Maven repository, which serves the same files as the Store.
+The versions are the latest ones on the Jahia Store on 2026-12-23, and `security-event-log` 1.0.0 is
+the release of 2026-12-24. The pack resolves the modules from the Jahia public Maven repository,
+which serves the same files as the Store.
 
 ## Requirements
 
@@ -124,6 +135,7 @@ Jahia public Maven repository, which serves the same files as the Store.
   then stays unavailable. A standalone Jahia generates its key at the first start of the module.
 - **On a cluster, synchronized clocks, and sticky sessions or `distributed-sessions`, for
   `jahia-sudo`.** An elevation follows the session of its user on every node.
+
 
 The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `serverSettings`,
 `siteSettings`) are part of the Jahia distribution.
@@ -176,6 +188,24 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 
   Read [the documentation of the module](https://github.com/Jahia/jahia-sudo/blob/1_0_0/README.md)
   before you add a rule.
+- **`security-event-log` records events from its first start, with no configuration.** It writes
+  `security-events.log` in the log folder of Jahia, and only the user of Jahia can read the file.
+  Know these points before you install the pack:
+  - The module sends nothing over the network. Configure the file collector of your SIEM to read
+    the file. If the collector runs as another user of the same group, set
+    `filePermissions = rw-r-----` in `karaf/etc/org.jahia.community.securityeventlog.cfg`.
+  - The module rotates the file itself, so do not rotate it with another tool, such as
+    `logrotate`. When the rotated files take more than 2048 MB, the module deletes the oldest
+    ones. Collect the file continuously, or change `maxTotalSizeMb` in the same file.
+  - A failed login records the user name that the client sent. Set `logFailedLoginName = false`
+    if your users sometimes type a password in the user name field.
+  - On a cluster, each node writes its own file. Collect the file of every node, and synchronize
+    the clocks of the nodes.
+  - The other modules of the pack do not send their own events to this log. For example, the log
+    has no line for an MFA challenge or for a ban of `brute-force-login-protection`.
+
+  Read [the documentation of the module](https://github.com/Jahia/security-event-log/blob/1_0_0/README.md)
+  for the list of the events and the fields of a line.
 - **`mfa-factors-totp` has an optional dependency on `osgi-configurations-manager`.** The pack does
   not include that module, and `mfa-factors-totp` starts without it. With version 1.3.0 or later of
   that module, an administrator can keep the TOTP encryption key encrypted in the configuration.
@@ -185,6 +215,7 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 | Module | Why |
 |---|---|
 | `mfa-factors-login-ui` | It is a JavaScript module (`.tgz`), and a Jahia package carries only `.jar` modules. Install it from the Jahia Store to get the MFA login and enrollment screens. |
+| `jahia-session-manager` 1.0.0 | It requires `app-shell` 4.1 or later, and Jahia 8.2.3.12 ships `app-shell` 3.4.1. Jahia 8.2.3.12 installs the module but does not start it. |
 | `security-filter` 2.0.0 | It targets Jahia 8.0. Jahia 8.2 already ships a newer version. |
 | `access-rights-utils` | It depends on `extended-groovy-console`. |
 | `content-sharing` | It gives people without a Jahia account access to content. |
@@ -221,7 +252,7 @@ Jahia Docker image, use the `EXECUTE_PROVISIONING_SCRIPT` environment variable.
 The script uses `installOrUpgradeBundle`. If an older version of a module is installed, the script
 upgrades it and keeps its started or stopped state. If a download fails, Jahia logs
 `Cannot install mvn:<module> = java.io.IOException` and continues with the next module. Run the
-script again: it skips the modules that are already installed.
+script again until the log shows no such error: it skips the modules that are already installed.
 
 After either method, configure each module. Several modules do nothing until you configure them,
 for example the ClamAV address or the recipients of the notifications.
@@ -282,7 +313,7 @@ a file that contains the EICAR test string. Without the stub, `clamav-filter` re
 call of the test.
 
 To test cluster mode, start a cluster lab with `--conf jahia/cluster` and run
-`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 18 modules
+`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 19 modules
 started.
 
 `prepare.py` writes `.lab/` outside `target/`, so a build does not delete the folder under a
