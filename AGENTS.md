@@ -37,7 +37,8 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 3. The package contains `.jar` modules only. `org.jahia.data.templates.ModulesPackage` reads only
    the `*.jar` entries of a package and skips a `.tgz` JavaScript module without an error.
 4. Each mandatory `Jahia-Depends` entry of a module is in the package, or in
-   `DISTRIBUTION_MODULES` of `verify_package.py`. An entry with the `optional` flag, such as
+   `DISTRIBUTION_MODULES` or `PREREQUISITE_MODULES` of `verify_package.py`. The second list has the
+   modules that the administrator installs before the pack, and the README states each one. An entry with the `optional` flag, such as
    `osgi-configurations-manager=[1.3.0,2);optional`, is not mandatory. That list contains only modules seen on the `jahia/jahia-ee:8.2.3.12`
    image. Do not add a module to that list without a check on a lab.
 5. Each version is a release version from the Jahia public Maven repository. The Nexus files are
@@ -61,8 +62,8 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 4. Build with `mvn clean package`, then read the manifest of the module jar in
    `target/dependency/`:
    - `Jahia-Required-Version`: if it is higher than the parent version, raise the parent version.
-   - `Jahia-Depends`: each mandatory entry must be in the package or in the distribution. If an
-     entry is in neither, add that module to the pack. `richtext-ckeditor5` is in the pack for this
+   - `Jahia-Depends`: each mandatory entry must be in the package, in the distribution or in the
+     prerequisites. If an entry is in none of the three, add that module to the pack. `richtext-ckeditor5` is in the pack for this
      reason. Jahia starts a module without an entry that has the `optional` flag. Document such an
      entry in the README, and do not add its module unless the maintainer asks.
    - `Import-Package`: a mandatory import of `com.hazelcast.*` or `org.apache.karaf.cellar.*` means
@@ -116,7 +117,11 @@ line. Do not run `docker` commands by hand: use `cortex-lab`.
 ### Labs and ports
 
 On 2026-12-24, the labs `secpack-sel-pkg`, `secpack-sel-up-prov`, `secpack-sel-up-pkg` and
-`secpack-sel-cluster2` tested the pack of 19 modules, with `security-event-log`.
+`secpack-sel-cluster2` tested the pack of 19 modules, with `security-event-log`. They were removed
+after the tests. The labs `secpack-jsm-pkg2`, `secpack-jsm-up-prov`, `secpack-jsm-up-pkg`,
+`secpack-jsm-nodep` and `secpack-jsm-cluster` tested the pack of 20 modules, with
+`jahia-session-manager`. The lab `secpack-jsm-nodep` had no `app-shell` 4.1 when the pack was
+installed.
 
 These labs were used for the tests on 2026-12-23. They were removed after the tests, so the
 table is a record of the names, the ports and the test of each lab. Create new labs for a new
@@ -167,7 +172,7 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
 | Provisioning, second run | The response lists no install, no start and no uninstall. |
 | Package, second upload | Each module reports "already exists in version X". |
 | EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
-| Cluster lab | All 19 modules are started, on both nodes. |
+| Cluster lab | All 20 modules are started, on both nodes. |
 | Upgrade by the provisioning script | The response lists the uninstall of each previous version, then the install and the start of each new version. |
 | Upgrade by the package | Each new version reports "successfully uploaded and started", and `verify-modules.groovy` finds no other active version. |
 
@@ -197,9 +202,9 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
   occurred on two new cluster labs, just after the start of Jahia, and the cause is not known. The
   third run started all the modules. Apply `test-provisioning.yaml` again until `verify-modules`
   passes.
-- **A cluster node can exceed the memory limit of its container.** The default limit is 4 GB, for a
-  heap of 3 GB. The kernel then stops Jahia, and `apply` reports that the connection broke. Set
-  `JAHIA_MEM_LIMIT=6g` on a cluster lab.
+- **Jahia can exceed the memory limit of its container.** The default limit is 4 GB, for a heap of
+  3 GB, and Jahia used up to 5 GB during the install of the pack. The kernel then stops Jahia, and `apply` reports that the connection broke. Set
+  `JAHIA_MEM_LIMIT=7g` on each lab.
 - **`jahia-provisioning` attaches each `file:` reference of a manifest**, comments included. Put
   a `file:` reference alone on its line, because the pattern of the tool takes the characters
   that follow it.
@@ -243,12 +248,10 @@ the MFA modules and `jahia-sudo` together.
 
 `security-event-log` 1.0.0 of 2026-12-24 is in the pack.
 
-`jahia-session-manager` 1.0.0 is on Nexus, but it is not in the pack. The module requires
-`app-shell` 4.1, and Jahia 8.2.3.12 ships `app-shell` 3.4.1. Jahia 8.2.3.12 installs the module and
-does not start it: `unresolved dependency app-shell=4.1`. In a lab, `jahia-session-manager` started after an
-upgrade to `app-shell` 4.1.0. An upgrade of `app-shell` changes the interface of the whole Jahia, so
-the maintainer decides whether the pack includes `app-shell` 4.1. `jahia-session-manager` also
-raises the required Jahia version to 8.2.3.11.
+`jahia-session-manager` 1.0.0 of 2026-12-24 is in the pack. It needs `app-shell` 4.1, and Jahia
+8.2.3.12 ships `app-shell` 3.4.1. The maintainer decided that the administrator installs `app-shell`
+4.1.0 before the pack. Do not add `app-shell` to the pack: an upgrade of `app-shell` changes the
+interface of the whole Jahia. The lab tests install `app-shell` 4.1.0 first.
 
 One new module is in development in another repository: a hardening report, as probes of
 `server-availability-manager`. Add it once it has a release.

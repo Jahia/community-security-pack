@@ -1,12 +1,12 @@
 # Community Security Pack
 
-The Community Security Pack is a Jahia package that installs 19 security modules in one upload.
+The Community Security Pack is a Jahia package that installs 20 security modules in one upload.
 The modules protect the confidentiality, the integrity and the availability of the information in
 a Jahia platform.
 
 Use the pack to add multi-factor authentication, sudo, malware scanning of uploads, login
 protection, security alerts and content checks to a standard Jahia 8.2 installation. The pack
-also adds a security event log for a SIEM. Upload the package jar in
+also adds a session manager, and a security event log for a SIEM. Upload the package jar in
 **Administration → Modules**, or run [`provisioning.yaml`](provisioning.yaml) with the Jahia
 provisioning API: [Installation](#installation) gives both methods.
 
@@ -50,6 +50,7 @@ measure, and the organization must still configure it, operate it and keep a rec
 | `mfa-factors-totp` | 0.5.0 | This module adds a time-based one-time password as a second factor. The user enrolls with an authenticator application, and Jahia stores the secret encrypted. | 8.5 |
 | `mfa-factors-webauthn` | 0.5.0 | This module adds WebAuthn as a second factor: passkeys, hardware security keys and the fingerprint or face readers of a device. A WebAuthn credential works only on the origin that registered it, so a phishing site cannot use it. | 8.5 |
 | `jahia-sudo` | 1.0.0 | In a vanilla Jahia, a person who needs the rights of the `root` account signs in with the password of that account. With this module, a named user proves their identity again, then acts as another account, such as `root`. The elevation ends at its time limit, which is 15 minutes by default. The module can also refuse the direct login of `root`. It writes each elevation to an audit log, with the name of the real user. | 8.2 |
+| `jahia-session-manager` | 1.0.0 | A vanilla Jahia has no screen that shows who is signed in. This module lists the HTTP sessions of the signed-in users. An administrator can end one session, or all the sessions of a user, for example after an account compromise. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 5.15, 8.5 |
 | `brute-force-login-protection` | 3.1.4 | The Jahia distribution has no module that bans an IP address after repeated failed logins. This module counts the failed logins of each IP address in a time window and bans the address, with longer bans for a repeat offender. It covers the login form, the SSO valves, HTTP Basic and personal API tokens. | 8.5 |
 | `prevent-cross-sites-access` | 2.0.0 | In a vanilla Jahia, a request to the host name of one site can read the live content of another site of the same server. This module rejects that request. | 8.3 |
 | `root-login-notification` | 2.0.6 | A vanilla Jahia sends no alert when the `root` account logs in. This module sends an email each time the `root` account logs in. | 8.16 |
@@ -106,13 +107,25 @@ These modules give no security measure. Other modules of the pack need them, and
 | `user-password-authentication-api` | 0.2.0 | The three MFA modules. It is the User Password Authentication (UPA) API of Jahia. |
 | `richtext-ckeditor5` | 1.1.0 | `root-login-notification` and `jcr-account-creation-notification`, for the body of their email. |
 
-The versions are the latest ones on the Jahia Store on 2026-12-23, and `security-event-log` 1.0.0 is
-the release of 2026-12-24. The pack resolves the modules from the Jahia public Maven repository,
-which serves the same files as the Store.
+The versions are the latest ones on the Jahia Store on 2026-12-23. `security-event-log` 1.0.0 and
+`jahia-session-manager` 1.0.0 are the releases of 2026-12-24. The pack resolves the modules from
+the Jahia public Maven repository, which serves the same files as the Store.
 
 ## Requirements
 
-- Jahia 8.2.3.2 or later. This is the highest version that a bundled module requires.
+- Jahia 8.2.3.11 or later. `jahia-session-manager` requires this version, which is the highest one
+  that a bundled module requires.
+- **`app-shell` 4.1.0 or later, for `jahia-session-manager`.** Jahia 8.2.3.12 ships `app-shell`
+  3.4.1, and the pack does not include `app-shell`. Install `app-shell` 4.1.0 before you
+  install the pack. The Jahia public Maven repository has it, and the provisioning API installs it
+  with `installOrUpgradeBundle: 'mvn:org.jahia.modules/app-shell/4.1.0'`.
+  - Without `app-shell` 4.1, `jahia-session-manager` stays installed but not started, and the
+    package upload reports a resolution error for it. The other modules start as usual.
+  - If you install `app-shell` 4.1.0 after the pack, `jahia-session-manager` then starts by itself.
+  - `app-shell` is the base of the Jahia interfaces, and version 4 is a major version. If you
+    maintain a custom UI extension, read the
+    [release notes of `app-shell` 4.0.0](https://github.com/Jahia/app-shell/releases/tag/4_0_0)
+    and test the extension first.
 - A mail server configured in Jahia, for the two notification modules.
 - **A ClamAV daemon that Jahia can reach, before you install the pack.** `clamav-filter` rejects
   every upload with HTTP 503 while no daemon answers. That includes module uploads in
@@ -135,7 +148,9 @@ which serves the same files as the Store.
   then stays unavailable. A standalone Jahia generates its key at the first start of the module.
 - **On a cluster, synchronized clocks, and sticky sessions or `distributed-sessions`, for
   `jahia-sudo`.** An elevation follows the session of its user on every node.
-
+- **On a cluster, a value of `cluster.node.serverId` for each node, for `jahia-session-manager`.**
+  Open the Hazelcast port to the cluster nodes only, because the module trusts the messages of the
+  cluster.
 
 The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `serverSettings`,
 `siteSettings`) are part of the Jahia distribution.
@@ -201,11 +216,27 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
     if your users sometimes type a password in the user name field.
   - On a cluster, each node writes its own file. Collect the file of every node, and synchronize
     the clocks of the nodes.
-  - The other modules of the pack do not send their own events to this log. For example, the log
-    has no line for an MFA challenge or for a ban of `brute-force-login-protection`.
+  - `jahia-session-manager` sends its events to this log. The other modules of the pack do not
+    send their own events. For example, the log has no line for an MFA challenge or for a ban of
+    `brute-force-login-protection`.
 
   Read [the documentation of the module](https://github.com/Jahia/security-event-log/blob/1_0_0/README.md)
   for the list of the events and the fields of a line.
+- **`jahia-session-manager` gives its page to `root` only, until you give its role.** The module
+  adds the server role `session-manager-administrator`. The role `server-administrator` of Jahia
+  does not give access to the page. Know these points before you use the module:
+  - The list is empty at first. A session appears after the first request that its user sends once
+    the module is started.
+  - The end of one session does not cancel a "remember me" cookie, so the browser can sign the user
+    in again. The action **End all sessions of the user** also cancels that cookie.
+  - The module does not lock an account and does not cancel a personal API token. After an account
+    compromise, also lock the account or change its password, and delete its tokens.
+  - On a cluster, the end of a session of another node gives two `SESSION_TERMINATED` events. The
+    first event has the outcome `requested`, but `security-event-log` 1.0.0 writes it as `success`.
+    Only the second event, with the field `detail.relayed`, shows whether the session ended.
+
+  Read [the documentation of the module](https://github.com/Jahia/jahia-session-manager/blob/1_0_0/README.md)
+  before you give the role.
 - **`mfa-factors-totp` has an optional dependency on `osgi-configurations-manager`.** The pack does
   not include that module, and `mfa-factors-totp` starts without it. With version 1.3.0 or later of
   that module, an administrator can keep the TOTP encryption key encrypted in the configuration.
@@ -215,7 +246,7 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 | Module | Why |
 |---|---|
 | `mfa-factors-login-ui` | It is a JavaScript module (`.tgz`), and a Jahia package carries only `.jar` modules. Install it from the Jahia Store to get the MFA login and enrollment screens. |
-| `jahia-session-manager` 1.0.0 | It requires `app-shell` 4.1 or later, and Jahia 8.2.3.12 ships `app-shell` 3.4.1. Jahia 8.2.3.12 installs the module but does not start it. |
+| `app-shell` 4.1.0 | It changes the interface of the whole Jahia, so each administrator decides when to upgrade it. `jahia-session-manager` needs it: see [Requirements](#requirements). |
 | `security-filter` 2.0.0 | It targets Jahia 8.0. Jahia 8.2 already ships a newer version. |
 | `access-rights-utils` | It depends on `extended-groovy-console`. |
 | `content-sharing` | It gives people without a Jahia account access to content. |
@@ -277,7 +308,8 @@ checks. Use the reviewed `provisioning.yaml` at the root of the repository inste
 - The jar contains exactly the modules and versions that `pom.xml` declares, each one once, and no
   `.tgz`.
 - The package requires exactly the highest Jahia version that a bundled module requires.
-- Every mandatory `Jahia-Depends` entry is in the package or in the Jahia distribution. The check
+- Every mandatory `Jahia-Depends` entry is in the package, in the Jahia distribution or in the
+  prerequisites of the pack. The check
   skips an entry with the `optional` flag.
 - `provisioning.yaml` installs exactly the modules and versions that `pom.xml` pins, each one once.
 
@@ -299,9 +331,9 @@ jahia-provisioning apply .lab/test-package.yaml --lab secpack-pkg
 
 The folder `tests/lab/` has three test manifests:
 
-- `test-package.yaml` installs the package jar with the handler of the **Modules** screen, with
+- `test-package.yaml` installs `app-shell` 4.1.0, then the package jar with the handler of the **Modules** screen, with
   the defaults of its upload form. Then it runs `verify-modules.groovy`.
-- `test-provisioning.yaml` runs `provisioning.yaml`, then runs `verify-modules.groovy`. Run it on a
+- `test-provisioning.yaml` installs `app-shell` 4.1.0 and runs `provisioning.yaml`, then runs `verify-modules.groovy`. Run it on a
   new lab to test a first install. Run it a second time to check that a second run changes
   nothing.
 - `test-clamav-blocks.yaml` attaches the EICAR test file. Once the pack is installed,
@@ -313,7 +345,7 @@ a file that contains the EICAR test string. Without the stub, `clamav-filter` re
 call of the test.
 
 To test cluster mode, start a cluster lab with `--conf jahia/cluster` and run
-`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 19 modules
+`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 20 modules
 started.
 
 `prepare.py` writes `.lab/` outside `target/`, so a build does not delete the folder under a

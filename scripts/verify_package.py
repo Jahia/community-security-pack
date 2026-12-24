@@ -40,6 +40,10 @@ DISTRIBUTION_MODULES = frozenset({
     "default", "graphql-dxm-provider", "serverSettings", "siteSettings", "jcontent",
 })
 
+# Modules that the administrator installs before the pack, at the version that README.md states.
+# jahia-session-manager needs app-shell 4.1, and Jahia 8.2.3.12 ships app-shell 3.4.1.
+PREREQUISITE_MODULES = frozenset({"app-shell"})
+
 
 def parse_manifest(data: bytes) -> dict:
     """Return the main attributes of a MANIFEST.MF, with continuation lines joined."""
@@ -166,8 +170,8 @@ def check_required_version(bundles: dict, required: str, problems: list) -> None
 def check_dependencies(bundles: dict, problems: list) -> None:
     for name, headers in bundles.items():
         for dep_name in depends_names(headers.get("Jahia-Depends", "")):
-            if dep_name not in bundles and dep_name not in DISTRIBUTION_MODULES:
-                problems.append(f"{name}: depends on {dep_name}, which neither the package nor the distribution provides")
+            if dep_name not in bundles and dep_name not in DISTRIBUTION_MODULES | PREREQUISITE_MODULES:
+                problems.append(f"{name}: depends on {dep_name}, which is not in the package, the distribution or the prerequisites")
 
 
 def check_provisioning(coordinates: list, problems: list) -> None:

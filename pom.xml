@@ -2,11 +2,11 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <!-- The parent version is also the package's Jahia-Required-Version: keep it at the highest
-         Jahia-Required-Version of the bundled modules (clamav-filter and prevent-cross-sites-access). -->
+         Jahia-Required-Version of the bundled modules (jahia-session-manager). -->
     <parent>
         <groupId>org.jahia.packages</groupId>
         <artifactId>jahia-packages-parent</artifactId>
-        <version>8.2.3.2</version>
+        <version>8.2.3.11</version>
     </parent>
     <groupId>org.jahia.community</groupId>
     <artifactId>community-security-pack</artifactId>
@@ -151,6 +151,16 @@
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>jahia-sudo</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+
+        <!-- Session management (ISO 27001, confidentiality): the list of the HTTP sessions of the
+             signed-in users, and the end of one session or of all the sessions of a user.
+             It starts only with app-shell 4.1 or later, which the administrator installs first:
+             the pack does not include app-shell. -->
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>jahia-session-manager</artifactId>
             <version>1.0.0</version>
         </dependency>
 
