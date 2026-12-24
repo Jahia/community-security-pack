@@ -122,6 +122,7 @@ after the tests. The labs `secpack-jsm-pkg2`, `secpack-jsm-up-prov`, `secpack-js
 `secpack-jsm-nodep` and `secpack-jsm-cluster` tested the pack of 20 modules, with
 `jahia-session-manager`. The lab `secpack-jsm-nodep` had no `app-shell` 4.1 when the pack was
 installed.
+These labs were also removed after the tests.
 
 These labs were used for the tests on 2026-12-23. They were removed after the tests, so the
 table is a record of the names, the ports and the test of each lab. Create new labs for a new
