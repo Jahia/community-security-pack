@@ -1,12 +1,13 @@
 # Community Security Pack
 
-The Community Security Pack is a Jahia package that installs 20 security modules in one upload.
+The Community Security Pack is a Jahia package that installs 21 security modules in one upload.
 The modules protect the confidentiality, the integrity and the availability of the information in
 a Jahia platform.
 
 Use the pack to add multi-factor authentication, sudo, malware scanning of uploads, login
 protection, security alerts and content checks to a standard Jahia 8.2 installation. The pack
-also adds a session manager, and a security event log for a SIEM. Upload the package jar in
+also adds a session manager, a security event log for a SIEM and a report on the security
+configuration. Upload the package jar in
 **Administration → Modules**, or run [`provisioning.yaml`](provisioning.yaml) with the Jahia
 provisioning API: [Installation](#installation) gives both methods.
 
@@ -78,15 +79,16 @@ cannot carry: see [Not in the pack](#not-in-the-pack).
 | `server-availability-manager` | 3.7.0 | This module gives the health checks and probes that a monitoring tool or a load balancer calls. Jahia 8.2.3.12 ships the same version, so the pack changes nothing on that version. The pack sets 3.7.0 as the minimum version. | 8.16 |
 | `distributed-sessions` | 5.0.1 | In a vanilla Jahia cluster, the HTTP session of a user exists on one node only. When that node stops, the user loses the session. This module shares the sessions between the nodes, so the user keeps the session. | 8.14 |
 
-### Vulnerability management
+### Vulnerability and configuration management
 
-These two modules support the three properties together: they help you find and report a
-vulnerability before it is used.
+These three modules support the three properties together: they help you find a vulnerability or an
+unsafe setting, and report it, before it is used.
 
 | Module | Version | What it adds to a vanilla Jahia | Annex A |
 |---|---|---|---|
 | `security-updates` | 1.2.0 | A vanilla Jahia does not show which installed components have a security update. This module lists, in the administration, the installed components for which the Jahia Store publishes a security update, with the recommended version. | 8.8 |
 | `securitytxt` | 2.0.6 | A vanilla Jahia serves no `security.txt` file. This module generates the `security.txt` file of each site, which tells a security researcher how to report a vulnerability. | 8.8 |
+| `hardening-report` | 0.1.0 | A vanilla Jahia does not report its unsafe settings in one place. This module runs 14 checks on the security configuration of the running Jahia. Examples are the operating mode, the CSRF protection and the login of `root`. Each check is a probe of `server-availability-manager`, so a monitoring tool that reads the health check gets the result. A GraphQL field gives the whole report, with a fix for each finding. | 8.9 |
 
 ### Logging
 
@@ -108,7 +110,8 @@ These modules give no security measure. Other modules of the pack need them, and
 | `richtext-ckeditor5` | 1.1.0 | `root-login-notification` and `jcr-account-creation-notification`, for the body of their email. |
 
 The versions are the latest ones on the Jahia Store on 2026-12-23. `security-event-log` 1.0.0 and
-`jahia-session-manager` 1.0.0 are the releases of 2026-12-24. The pack resolves the modules from
+`jahia-session-manager` 1.0.0 are the releases of 2026-12-24, and `hardening-report` 0.1.0 is the
+release of 2026-12-25. The pack resolves the modules from
 the Jahia public Maven repository, which serves the same files as the Store.
 
 ## Requirements
@@ -237,6 +240,26 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 
   Read [the documentation of the module](https://github.com/Jahia/jahia-session-manager/blob/1_0_0/README.md)
   before you give the role.
+- **`hardening-report` reports findings as soon as the pack is installed.** The module changes no
+  setting. On a new Jahia 8.2.3.12 with the pack, these checks give a warning:
+  - `RootDirectLogin` and `RootSecondFactor` warn until you configure `jahia-sudo` and the MFA
+    modules for `root`. The pack installs these modules, but it does not configure them.
+  - `ClusterOnlyModules` warns when cluster mode is off, because `brute-force-login-protection` and
+    `distributed-sessions` are then installed but not started.
+  - `SessionCookieSecure` and `KarafSshConsole` warn because Jahia cannot see a reverse proxy or a
+    firewall.
+
+  The five checks have the severity LOW, and the health check hides this severity by default. To see
+  them, call `/modules/healthcheck?severity=LOW`. Know these points before you use the module:
+  - A probe is `YELLOW` at most by default. Do not set `maxHealth = RED` in
+    `karaf/etc/org.jahia.community.hardeningreport.cfg` if a load balancer reads the status of the
+    health check. The load balancer can then take every node out.
+  - The messages of the probes describe the configuration of the server. Limit the access to the
+    health check and to the monitoring data.
+  - On a cluster, each node gives its own report.
+
+  Read [the documentation of the module](https://github.com/Jahia/hardening-report/blob/0_1_0/README.md)
+  for the list of the checks.
 - **`mfa-factors-totp` has an optional dependency on `osgi-configurations-manager`.** The pack does
   not include that module, and `mfa-factors-totp` starts without it. With version 1.3.0 or later of
   that module, an administrator can keep the TOTP encryption key encrypted in the configuration.
@@ -345,7 +368,7 @@ a file that contains the EICAR test string. Without the stub, `clamav-filter` re
 call of the test.
 
 To test cluster mode, start a cluster lab with `--conf jahia/cluster` and run
-`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 20 modules
+`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 21 modules
 started.
 
 `prepare.py` writes `.lab/` outside `target/`, so a build does not delete the folder under a

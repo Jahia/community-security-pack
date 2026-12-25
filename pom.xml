@@ -171,6 +171,14 @@
             <artifactId>security-event-log</artifactId>
             <version>1.0.0</version>
         </dependency>
+
+        <!-- Configuration checks (ISO 27001, Annex A 8.9): a report on the security configuration of
+             the running Jahia, as probes of server-availability-manager. It changes no setting. -->
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>hardening-report</artifactId>
+            <version>0.1.0</version>
+        </dependency>
     </dependencies>
 
     <build>

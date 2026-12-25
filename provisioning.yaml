@@ -58,3 +58,6 @@
     # Logging: one JSON line for each security event, in security-events.log, for a SIEM.
     # It records from its start, with no configuration.
     - 'mvn:org.jahia.community/security-event-log/1.0.0'
+    # Configuration checks: a report on the security configuration of the running Jahia, as probes
+    # of server-availability-manager. It changes no setting.
+    - 'mvn:org.jahia.community/hardening-report/0.1.0'

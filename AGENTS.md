@@ -124,6 +124,9 @@ after the tests. The labs `secpack-jsm-pkg2`, `secpack-jsm-up-prov`, `secpack-js
 installed.
 These labs were also removed after the tests.
 
+On 2026-12-25, the labs `secpack-hr-pkg`, `secpack-hr-up-prov`, `secpack-hr-up-pkg` and
+`secpack-hr-cluster` tested the pack of 21 modules, with `hardening-report`.
+
 These labs were used for the tests on 2026-12-23. They were removed after the tests, so the
 table is a record of the names, the ports and the test of each lab. Create new labs for a new
 series of tests:
@@ -173,7 +176,8 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
 | Provisioning, second run | The response lists no install, no start and no uninstall. |
 | Package, second upload | Each module reports "already exists in version X". |
 | EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
-| Cluster lab | All 20 modules are started, on both nodes. |
+| Cluster lab | All 21 modules are started, on both nodes. |
+| Probes of `hardening-report` | The module gives 14 probes. On a new standalone lab, five probes of severity LOW are `YELLOW`: `ClusterOnlyModules`, `KarafSshConsole`, `RootDirectLogin`, `RootSecondFactor` and `SessionCookieSecure`. On a cluster, `ClusterOnlyModules` is `GREEN`. |
 | Upgrade by the provisioning script | The response lists the uninstall of each previous version, then the install and the start of each new version. |
 | Upgrade by the package | Each new version reports "successfully uploaded and started", and `verify-modules.groovy` finds no other active version. |
 
@@ -254,8 +258,10 @@ the MFA modules and `jahia-sudo` together.
 4.1.0 before the pack. Do not add `app-shell` to the pack: an upgrade of `app-shell` changes the
 interface of the whole Jahia. The lab tests install `app-shell` 4.1.0 first.
 
-One new module is in development in another repository: a hardening report, as probes of
-`server-availability-manager`. Add it once it has a release.
+`hardening-report` 0.1.0 of 2026-12-25 is in the pack. It gives probes to
+`server-availability-manager`, and its checks of the `root` account read `jahia-sudo` and the MFA
+modules. Run its probes again on a lab after each update of these modules. No other module is in
+development for the pack.
 
 ## Conventions
 
