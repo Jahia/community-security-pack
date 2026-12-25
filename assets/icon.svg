@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Community Security Pack">
+  <title>Community Security Pack</title>
+  <defs>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1488CC"/>
+      <stop offset="1" stop-color="#0B3A66"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield: outer body, then a light inner line -->
+  <path d="M128 6 C156 26 192 37 232 39 V122 C232 184 190 228 128 251 C66 228 24 184 24 122 V39 C64 37 100 26 128 6 Z" fill="url(#shield)"/>
+  <path d="M128 23 C155 40 186 49 218 52 V122 C218 175 183 213 128 235 C73 213 38 175 38 122 V52 C70 49 101 40 128 23 Z" fill="none" stroke="#FFFFFF" stroke-opacity=".38" stroke-width="4"/>
+  <!-- Parcel: an isometric box, edge 66, centred on 128,127 -->
+  <path d="M128 61 L185 94 L128 127 L71 94 Z" fill="#FFFFFF"/>
+  <path d="M71 94 L128 127 V193 L71 160 Z" fill="#D5E8F5"/>
+  <path d="M185 94 L128 127 V193 L185 160 Z" fill="#A9CDE6"/>
+  <!-- Tape: over the top face, then down the right face -->
+  <path d="M91.5 82 L107.5 73 L164.5 106 L148.5 115 Z" fill="#F7A823"/>
+  <path d="M148.5 115 L164.5 106 V134 L148.5 143 Z" fill="#DB8A0B"/>
+  <!-- Keyhole on the left face -->
+  <g transform="matrix(.866 .5 0 1 99.5 143.5)" fill="#0B3A66">
+    <circle cx="0" cy="-7" r="10"/>
+    <path d="M-4.5 -2 H4.5 L8 18 H-8 Z"/>
+  </g>
+</svg>

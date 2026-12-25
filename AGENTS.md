@@ -24,6 +24,7 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 | `src/main/assembly/package.xml` | The assembly of the package jar: the module jars at the root, `LICENSE` in `META-INF`. |
 | `src/main/assembly/sources.xml` | The parent requires this file. The build does not use it, because `package.sources.skip=true`. |
 | `scripts/verify_package.py` | The offline check of the jar and of `provisioning.yaml` against `pom.xml`. |
+| `assets/` | The icon of the package for the Jahia Store: `icon.png`, 256 x 256 pixels, and its source `icon.svg`. The build does not use them. |
 | `tests/lab/` | The lab tests: Groovy scripts and provisioning manifests that run inside a Jahia. |
 | `.lab/` | The folder that `tests/lab/prepare.py` assembles for a lab. Git ignores it. |
 
