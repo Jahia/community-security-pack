@@ -1,0 +1,5 @@
+# The prerequisites only: cypress/e2e/01-install.cy.ts uploads the package in the Modules screen.
+- addMavenRepository: 'https://devtools.jahia.com/nexus/content/groups/public/@id=Public'
+# clamav-filter refuses every upload until a ClamAV daemon answers.
+- executeScript: 'clamav-stub.groovy'
+- include: 'prerequisites.yml'

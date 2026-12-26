@@ -1,0 +1,6 @@
+# The prerequisites, then the provisioning script of the pack.
+- addMavenRepository: 'https://devtools.jahia.com/nexus/content/groups/public/@id=Public'
+# clamav-filter refuses every upload until a ClamAV daemon answers.
+- executeScript: 'clamav-stub.groovy'
+- include: 'prerequisites.yml'
+- include: 'provisioning.yaml'
