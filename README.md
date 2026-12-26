@@ -1,6 +1,6 @@
 # Community Security Pack
 
-The Community Security Pack is a Jahia package that installs 21 security modules in one upload.
+The Community Security Pack is a Jahia package that installs 22 security modules in one upload.
 The modules protect the confidentiality, the integrity and the availability of the information in
 a Jahia platform.
 
@@ -24,6 +24,7 @@ keeps its own documentation on the Jahia Store.
 - [Not in the pack](#not-in-the-pack)
 - [Installation](#installation)
 - [Build](#build)
+- [End-to-end tests](#end-to-end-tests)
 - [Lab test](#lab-test)
 - [Update a module](#update-a-module)
 - [License](#license)
@@ -81,14 +82,15 @@ cannot carry: see [Not in the pack](#not-in-the-pack).
 
 ### Vulnerability and configuration management
 
-These three modules support the three properties together: they help you find a vulnerability or an
-unsafe setting, and report it, before it is used.
+These four modules support the three properties together. They help you find a vulnerability or an
+unsafe setting, report it and correct it.
 
 | Module | Version | What it adds to a vanilla Jahia | Annex A |
 |---|---|---|---|
 | `security-updates` | 1.2.0 | A vanilla Jahia does not show which installed components have a security update. This module lists, in the administration, the installed components for which the Jahia Store publishes a security update, with the recommended version. | 8.8 |
 | `securitytxt` | 2.0.6 | A vanilla Jahia serves no `security.txt` file. This module generates the `security.txt` file of each site, which tells a security researcher how to report a vulnerability. | 8.8 |
 | `hardening-report` | 0.1.0 | A vanilla Jahia does not report its unsafe settings in one place. This module runs 14 checks on the security configuration of the running Jahia. Examples are the operating mode, the CSRF protection and the login of `root`. Each check is a probe of `server-availability-manager`, so a monitoring tool that reads the health check gets the result. A GraphQL field gives the whole report, with a fix for each finding. | 8.9 |
+| `module-management-community` | 1.0.3 | The **Modules** screen of a vanilla Jahia does not show which modules are out of date. This module shows the available update of each installed module, and installs it from the Jahia Store. It can also preview an update, go back to the previous version of a module, and export the installed modules as a provisioning script. The module needs `jcontent` 3.7 or later: see [Requirements](#requirements). | 8.8, 8.19 |
 
 ### Logging
 
@@ -111,8 +113,9 @@ These modules give no security measure. Other modules of the pack need them, and
 
 The versions are the latest ones on the Jahia Store on 2026-12-23. `security-event-log` 1.0.0 and
 `jahia-session-manager` 1.0.0 are the releases of 2026-12-24, and `hardening-report` 0.1.0 is the
-release of 2026-12-25. The pack resolves the modules from
-the Jahia public Maven repository, which serves the same files as the Store.
+release of 2026-12-25. `module-management-community` 1.0.3 is the release of 2026-12-06. The pack
+resolves the modules from the Jahia public Maven repository, which serves the same files as the
+Store.
 
 ## Requirements
 
@@ -129,6 +132,16 @@ the Jahia public Maven repository, which serves the same files as the Store.
     maintain a custom UI extension, read the
     [release notes of `app-shell` 4.0.0](https://github.com/Jahia/app-shell/releases/tag/4_0_0)
     and test the extension first.
+- **`jcontent` 3.7.0 or later, for `module-management-community`.** Jahia 8.2.3.12 ships `jcontent`
+  3.6.2, and the pack does not include `jcontent`. Install `jcontent` 3.8.2 before you install the
+  pack: this is the version of the tests. The provisioning API installs it with
+  `installOrUpgradeBundle: 'mvn:org.jahia.modules/jcontent/3.8.2'`.
+  - Without `jcontent` 3.7, `module-management-community` stays installed but not started, and the
+    package upload reports a resolution error for it. The other modules start as usual.
+  - If you install `jcontent` 3.8.2 after the pack, `module-management-community` then starts by
+    itself.
+  - `jcontent` is the interface that the editors use every day. Test the new version with your
+    editors first.
 - A mail server configured in Jahia, for the two notification modules.
 - **A ClamAV daemon that Jahia can reach, before you install the pack.** `clamav-filter` rejects
   every upload with HTTP 503 while no daemon answers. That includes module uploads in
@@ -155,13 +168,13 @@ the Jahia public Maven repository, which serves the same files as the Store.
   Open the Hazelcast port to the cluster nodes only, because the module trusts the messages of the
   cluster.
 
-The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `serverSettings`,
-`siteSettings`) are part of the Jahia distribution.
+The other module dependencies (`default`, `graphql-dxm-provider`, `serverSettings`, `siteSettings`) are part of the Jahia distribution.
 
 ## Behaviour to know before you install
 
 - **`request-safety-patch` acts on every site as soon as it starts.** A front-end that emits a URL
-  that the module rejects, such as a URL with a `;`, gets `400 Bad Request`. Each block is logged
+  that the module rejects, such as a URL with a `;`, gets `400 Bad Request`. Jahia 8.2.3.12 already
+  rejects that URL without the module, but not a `jahia.ui.theme` parameter with unsafe characters. Each block is logged
   with `[REQUEST-SAFETY-BLOCK]`, so `grep -F '[REQUEST-SAFETY-BLOCK]'` lists every blocked request.
   Each rule can be switched off in the OSGi configuration of its filter. Read the documentation of
   the module before you install the pack in production.
@@ -249,7 +262,10 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
   - `SessionCookieSecure` and `KarafSshConsole` warn because Jahia cannot see a reverse proxy or a
     firewall.
 
-  The five checks have the severity LOW, and the health check hides this severity by default. To see
+  - `OperatingMode` warns with the severity HIGH when Jahia is in development mode, which is the
+    default of the Jahia Docker image. Set `OPERATING_MODE=production` in production.
+
+  The five other checks have the severity LOW, and the health check hides this severity by default. To see
   them, call `/modules/healthcheck?severity=LOW`. Know these points before you use the module:
   - A probe is `YELLOW` at most by default. Do not set `maxHealth = RED` in
     `karaf/etc/org.jahia.community.hardeningreport.cfg` if a load balancer reads the status of the
@@ -260,6 +276,23 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 
   Read [the documentation of the module](https://github.com/Jahia/hardening-report/blob/0_1_0/README.md)
   for the list of the checks.
+- **`module-management-community` can change the modules of the whole server.** Its two screens are in
+  **Administration → Server → Modules and Extensions**. Know these points before you use the module:
+  - Each operation needs the permission `provisioningAccess`, which lets a user install any code on
+    the server. Give this permission to the administrators of the platform only.
+  - The module updates nothing by itself, because its default configuration has
+    `updateOnModuleStartup = false`.
+  - Jahia downloads the list of modules from `https://store.jahia.com`. Without that access, the
+    module uses the list of its own release, so it does not show later updates.
+  - Before you update a module of the pack, read [Requirements](#requirements), because a new version
+    can need more. Preview the update first with the dry run.
+
+  Read [the documentation of the module](https://github.com/Jahia/module-management-community/blob/1_0_3/README.md)
+  before you give the permission.
+- **On a cluster, the package upload can sign you out.** `distributed-sessions` replaces the session
+  store when it starts, so you can see the login page in place of the result of the upload. The
+  installation continues. Sign in again, and check the modules in the **Modules** screen.
+
 - **`mfa-factors-totp` has an optional dependency on `osgi-configurations-manager`.** The pack does
   not include that module, and `mfa-factors-totp` starts without it. With version 1.3.0 or later of
   that module, an administrator can keep the TOTP encryption key encrypted in the configuration.
@@ -270,6 +303,7 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jcontent`, `s
 |---|---|
 | `mfa-factors-login-ui` | It is a JavaScript module (`.tgz`), and a Jahia package carries only `.jar` modules. Install it from the Jahia Store to get the MFA login and enrollment screens. |
 | `app-shell` 4.1.0 | It changes the interface of the whole Jahia, so each administrator decides when to upgrade it. `jahia-session-manager` needs it: see [Requirements](#requirements). |
+| `jcontent` 3.8.2 | It changes the interface of the editors, so each administrator decides when to upgrade it. `module-management-community` needs `jcontent` 3.7 or later: see [Requirements](#requirements). |
 | `security-filter` 2.0.0 | It targets Jahia 8.0. Jahia 8.2 already ships a newer version. |
 | `access-rights-utils` | It depends on `extended-groovy-console`. |
 | `content-sharing` | It gives people without a Jahia account access to content. |
@@ -283,7 +317,10 @@ Choose one of the two methods. Both methods install and start the same modules.
 
 1. Build the package, or download it.
 2. In Jahia, go to **Administration → Server settings → System components → Modules**.
-3. Upload `community-security-pack-<version>-package.jar`.
+3. Select `community-security-pack-<version>-package.jar`.
+4. Select **Start automatically after upload**. Jahia selects this option by default in development
+   mode only. Without it, Jahia installs the modules but does not start them.
+5. Click **Upload**.
 
 Jahia installs and starts the modules in dependency order.
 
@@ -332,9 +369,40 @@ checks. Use the reviewed `provisioning.yaml` at the root of the repository inste
   `.tgz`.
 - The package requires exactly the highest Jahia version that a bundled module requires.
 - Every mandatory `Jahia-Depends` entry is in the package, in the Jahia distribution or in the
-  prerequisites of the pack. The check
-  skips an entry with the `optional` flag.
+  prerequisites of the pack, at a sufficient version. The check skips an entry with the `optional`
+  flag.
 - `provisioning.yaml` installs exactly the modules and versions that `pom.xml` pins, each one once.
+
+## End-to-end tests
+
+The folder `tests/` has a Cypress suite. It starts a new Jahia in Docker, installs the prerequisites
+and the pack, then checks the result in a browser. You need Docker and a Jahia license:
+
+```bash
+mvn clean package
+cp <your license file> /tmp/license.xml   # or set JAHIA_LICENSE to the license in base64
+cd tests
+./ci.build.sh                             # builds the image that runs the tests
+./ci.startup.sh                           # starts Jahia, then runs the tests
+docker compose down
+```
+
+By default, the first test uploads the package in the **Modules** screen, as an administrator does.
+To test the provisioning script instead, run `INSTALL_WITH=script ./ci.startup.sh` on a new Jahia.
+The exit code is the result of the tests, and the report is `tests/results/reports/report.html`.
+
+| Spec | What it checks |
+|---|---|
+| `01-install` | Every module of `pom.xml` is started, at the version of `pom.xml`. |
+| `02-administration` | The screens that the modules add to the server administration open. It does not open the screens of a site. |
+| `03-protections` | `clamav-filter` refuses a file with malware, and accepts a clean file. `request-safety-patch` refuses an unsafe parameter. `security-event-log` records a failed login. `hardening-report` gives its 14 probes, with the findings that this document announces. `securitytxt` serves the file of a site. |
+
+The suite runs one Jahia node in cluster mode, with a ClamAV stub in place of a real antivirus. It
+does not test the bans of `brute-force-login-protection`, the MFA login or a cluster of several
+nodes. The suite of each module covers its own functions in more detail.
+
+`tests/set-env.sh` lists the settings with their defaults. To change one, such as `JAHIA_IMAGE` or
+`JAHIA_HOST_PORT`, set the variable before the call, or write it in the file `tests/.env`.
 
 ## Lab test
 
@@ -354,9 +422,9 @@ jahia-provisioning apply .lab/test-package.yaml --lab secpack-pkg
 
 The folder `tests/lab/` has three test manifests:
 
-- `test-package.yaml` installs `app-shell` 4.1.0, then the package jar with the handler of the **Modules** screen, with
+- `test-package.yaml` installs `app-shell` 4.1.0 and `jcontent` 3.8.2, then the package jar with the handler of the **Modules** screen, with
   the defaults of its upload form. Then it runs `verify-modules.groovy`.
-- `test-provisioning.yaml` installs `app-shell` 4.1.0 and runs `provisioning.yaml`, then runs `verify-modules.groovy`. Run it on a
+- `test-provisioning.yaml` installs the same two modules and runs `provisioning.yaml`, then runs `verify-modules.groovy`. Run it on a
   new lab to test a first install. Run it a second time to check that a second run changes
   nothing.
 - `test-clamav-blocks.yaml` attaches the EICAR test file. Once the pack is installed,
@@ -368,7 +436,7 @@ a file that contains the EICAR test string. Without the stub, `clamav-filter` re
 call of the test.
 
 To test cluster mode, start a cluster lab with `--conf jahia/cluster` and run
-`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 21 modules
+`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 22 modules
 started.
 
 `prepare.py` writes `.lab/` outside `target/`, so a build does not delete the folder under a

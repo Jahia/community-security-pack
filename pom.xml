@@ -179,6 +179,14 @@
             <artifactId>hardening-report</artifactId>
             <version>0.1.0</version>
         </dependency>
+        <!-- Module updates: the screen shows the installed modules that have an update, and installs it.
+             It starts only with jcontent 3.7 or later, which the administrator installs first:
+             the pack does not include jcontent. -->
+        <dependency>
+            <groupId>org.jahia.support.modules</groupId>
+            <artifactId>module-management-community</artifactId>
+            <version>1.0.3</version>
+        </dependency>
     </dependencies>
 
     <build>

@@ -25,6 +25,7 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 | `src/main/assembly/sources.xml` | The parent requires this file. The build does not use it, because `package.sources.skip=true`. |
 | `scripts/verify_package.py` | The offline check of the jar and of `provisioning.yaml` against `pom.xml`. |
 | `assets/` | The icon of the package for the Jahia Store: `icon.png`, 256 x 256 pixels, and its source `icon.svg`. The folder also has the customer video `Community Security Pack attack and defence.mp4`, which shows what each module protects against. The build does not use these files. |
+| `tests/` | The Cypress suite: the harness that starts Jahia in Docker, and the specs in `tests/cypress/e2e/`. |
 | `tests/lab/` | The lab tests: Groovy scripts and provisioning manifests that run inside a Jahia. |
 | `.lab/` | The folder that `tests/lab/prepare.py` assembles for a lab. Git ignores it. |
 
@@ -38,10 +39,14 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 3. The package contains `.jar` modules only. `org.jahia.data.templates.ModulesPackage` reads only
    the `*.jar` entries of a package and skips a `.tgz` JavaScript module without an error.
 4. Each mandatory `Jahia-Depends` entry of a module is in the package, or in
-   `DISTRIBUTION_MODULES` or `PREREQUISITE_MODULES` of `verify_package.py`. The second list has the
-   modules that the administrator installs before the pack, and the README states each one. An entry with the `optional` flag, such as
-   `osgi-configurations-manager=[1.3.0,2);optional`, is not mandatory. That list contains only modules seen on the `jahia/jahia-ee:8.2.3.12`
-   image. Do not add a module to that list without a check on a lab.
+   `DISTRIBUTION_MODULES` or `PREREQUISITE_MODULES` of `verify_package.py`, at a sufficient version.
+   An entry with the `optional` flag, such as `osgi-configurations-manager=[1.3.0,2);optional`, is
+   not mandatory.
+   - `DISTRIBUTION_MODULES` contains only modules seen on the `jahia/jahia-ee:8.2.3.12` image, with
+     the version of that image. Do not add a module to that list without a check on a lab.
+   - `PREREQUISITE_MODULES` contains the modules that the administrator installs before the pack.
+     The README states each one, and `tests/assets/prerequisites.yml` and the manifests of
+     `tests/lab/` install it.
 5. Each version is a release version from the Jahia public Maven repository. The Nexus files are
    the same as the files of the Jahia Store.
 6. Ship the reviewed `provisioning.yaml`. Do not ship `target/community-security-pack.provisioning.yaml`:
@@ -76,7 +81,10 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 6. Update the README. Add the row of the module to the table of its security property, with the
    column "What it adds to a vanilla Jahia". If the module changes a default behaviour, add a note
    under "Behaviour to know before you install".
-7. Run the lab tests. [Lab tests](#lab-tests) gives the commands and the expected results.
+7. Run the [Cypress suite](#cypress-suite) in its two modes. The specs read the expected modules
+   from `pom.xml`. If the module adds an administration screen, add it to
+   `02-administration.cy.ts`. Run the [lab tests](#lab-tests) for a cluster of several nodes, a
+   Jahia that is not in cluster mode, or an upgrade.
 8. Commit. [Conventions](#conventions) gives the rules.
 
 ### Traps in the build
@@ -96,11 +104,30 @@ The repository has no Java code. Maven downloads the module jars and assembles t
   `Jahia-Required-Version`, then the `Jahia-Key` license, then installs each module of the package.
   The provisioning API and the core `ModuleManager` do not install a package.
 - The upload form of the **Modules** screen uses these defaults: `forceUpdate=false`,
-  `autoStart=true` and `ignoreChecks=false`.
+  `ignoreChecks=false`, and `autoStart=true` in development mode only.
 - `installOrUpgradeBundle` installs every module of its list, then starts them. It skips a module
   when the same version or a more recent version is installed, so it never downgrades a module.
 - When a download from Maven fails, `installOrUpgradeBundle` logs `Cannot install ... IOException`
   and continues with the next module. A second run installs the missing module.
+
+## Cypress suite
+
+[README.md](README.md#end-to-end-tests) gives the commands. Know these points before you change the
+suite:
+
+- **The suite is separate from the lab tests.** It uses Docker Compose directly, in the project
+  `community-security-pack-tests`, and its Jahia is not a Cortex lab. To run two suites at once, set
+  other values of `COMPOSE_PROJECT_NAME`, `JAHIA_HOST_PORT` and `JAHIA_DEBUG_HOST_PORT`.
+- **The provisioning API answers 200 when a module does not start.** Only `01-install.cy.ts` shows
+  that the pack runs.
+- **The upload signs the administrator out**, because `distributed-sessions` replaces the sessions
+  when it starts. The spec therefore waits for a new page, and reads no result message.
+- **Run `ci.build.sh` after each change** in `pom.xml`, `provisioning.yaml` or `tests/`. The image
+  contains a copy of the package and of these files.
+- **Do not write the EICAR test string in one piece**, for the reason that
+  [Traps in the lab tests](#traps-in-the-lab-tests) gives.
+- **The harness is the same as the one of the module `security-menu`**, except for the installation.
+  Make a correction of the harness in both repositories.
 
 ## Lab tests
 
@@ -177,7 +204,7 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
 | Provisioning, second run | The response lists no install, no start and no uninstall. |
 | Package, second upload | Each module reports "already exists in version X". |
 | EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
-| Cluster lab | All 21 modules are started, on both nodes. |
+| Cluster lab | All 22 modules are started, on both nodes. |
 | Probes of `hardening-report` | The module gives 14 probes. On a new standalone lab, five probes of severity LOW are `YELLOW`: `ClusterOnlyModules`, `KarafSshConsole`, `RootDirectLogin`, `RootSecondFactor` and `SessionCookieSecure`. On a cluster, `ClusterOnlyModules` is `GREEN`. |
 | Upgrade by the provisioning script | The response lists the uninstall of each previous version, then the install and the start of each new version. |
 | Upgrade by the package | Each new version reports "successfully uploaded and started", and `verify-modules.groovy` finds no other active version. |
@@ -258,6 +285,11 @@ the MFA modules and `jahia-sudo` together.
 8.2.3.12 ships `app-shell` 3.4.1. The maintainer decided that the administrator installs `app-shell`
 4.1.0 before the pack. Do not add `app-shell` to the pack: an upgrade of `app-shell` changes the
 interface of the whole Jahia. The lab tests install `app-shell` 4.1.0 first.
+
+`module-management-community` 1.0.3 of 2026-12-06 is in the pack since 2026-12-26. It needs `jcontent`
+3.7, and Jahia 8.2.3.12 ships `jcontent` 3.6.2. The maintainer decided to use `jcontent` 3.8.2, and
+the administrator installs it before the pack, as `app-shell`. Do not add `jcontent` to the pack,
+because its upgrade changes the interface of the editors.
 
 `hardening-report` 0.1.0 of 2026-12-25 is in the pack. It gives probes to
 `server-availability-manager`, and its checks of the `root` account read `jahia-sudo` and the MFA

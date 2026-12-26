@@ -10,6 +10,8 @@
 # clamav-filter rejects every upload until a ClamAV daemon answers: see README.md.
 # jahia-session-manager starts only with app-shell 4.1 or later. This script does not install
 # app-shell: install it before you run the script, see README.md.
+# module-management-community starts only with jcontent 3.7 or later. This script does not install
+# jcontent: install jcontent 3.8.2 before you run the script, see README.md.
 # The modules resolve from the Jahia public Maven repository, which the default
 # org.ops4j.pax.url.mvn.cfg of Jahia already lists.
 #
@@ -61,3 +63,6 @@
     # Configuration checks: a report on the security configuration of the running Jahia, as probes
     # of server-availability-manager. It changes no setting.
     - 'mvn:org.jahia.community/hardening-report/0.1.0'
+    # Module updates: the screen shows the installed modules that have an update, and installs it.
+    # It starts only with jcontent 3.7 or later, which this script does not install.
+    - 'mvn:org.jahia.support.modules/module-management-community/1.0.3'

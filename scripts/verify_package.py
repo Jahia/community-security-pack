@@ -33,16 +33,20 @@ REQUIRED_PACKAGE_HEADERS = (
     "Jahia-Package-License",
     "Jahia-Package-Description",
 )
-# Modules that the Jahia distribution already provides, so the pack need not ship them. Checked on
-# the jahia/jahia-ee:8.2.3.12 image: it ships none of jahia-pack's additional-modules, such as
-# richtext-ckeditor5, so a module listed here must be a core module.
-DISTRIBUTION_MODULES = frozenset({
-    "default", "graphql-dxm-provider", "serverSettings", "siteSettings", "jcontent",
-})
+# Modules that the Jahia distribution already provides, so the pack need not ship them, with the
+# version of the jahia/jahia-ee:8.2.3.12 image. That image ships none of jahia-pack's
+# additional-modules, such as richtext-ckeditor5, so a module listed here must be a core module.
+DISTRIBUTION_MODULES = {
+    "default": "8.11.0",
+    "graphql-dxm-provider": "3.12.1",
+    "serverSettings": "10.0.0",
+    "siteSettings": "8.15.0",
+}
 
 # Modules that the administrator installs before the pack, at the version that README.md states.
 # jahia-session-manager needs app-shell 4.1, and Jahia 8.2.3.12 ships app-shell 3.4.1.
-PREREQUISITE_MODULES = frozenset({"app-shell"})
+# module-management-community needs jcontent 3.7, and Jahia 8.2.3.12 ships jcontent 3.6.2.
+PREREQUISITE_MODULES = {"app-shell": "4.1.0", "jcontent": "3.8.2"}
 
 
 def parse_manifest(data: bytes) -> dict:
@@ -69,15 +73,32 @@ def osgi_version(maven_version: str) -> str:
     return maven_version.replace("-", ".")
 
 
-def depends_names(value: str) -> list:
-    """Return the names of the mandatory modules of a Jahia-Depends header.
+def accepts(version_range: str, version: str) -> bool:
+    """Tell whether a version range accepts a version. A bare "3.7.0" means 3.7.0 or later, as in OSGi."""
+    if not version_range:
+        return True
+    actual = version_tuple(version)
+    if version_range[0] not in "[(":
+        return actual >= version_tuple(version_range)
+    lowest, _, highest = (part.strip() for part in version_range[1:-1].partition(","))
+    if version_tuple(lowest) > actual or (version_range[0] == "(" and version_tuple(lowest) == actual):
+        return False
+    highest = highest or (lowest if "," not in version_range else "")
+    if not highest:
+        return True
+    return actual < version_tuple(highest) or (version_range[-1] == "]" and actual == version_tuple(highest))
+
+
+def mandatory_dependencies(value: str) -> dict:
+    """Return the mandatory modules of a Jahia-Depends header, each with its version range or "".
 
     An entry can carry a version range and the ";optional" flag, as in "a=[1.3.0,2);optional".
     Jahia starts a module without its optional dependencies, so the pack need not provide them.
     """
     entries = [entry.strip() for entry in DEPENDS_SEPARATOR.split(value or "") if entry.strip()]
     mandatory = [e for e in entries if OPTIONAL_FLAG not in (flag.strip() for flag in e.split(";")[1:])]
-    return [entry.split(";")[0].split("=")[0].strip() for entry in mandatory]
+    pairs = [entry.split(";")[0].partition("=") for entry in mandatory]
+    return {name.strip(): version_range.strip() for name, _, version_range in pairs}
 
 
 def read_pom() -> tuple:
@@ -168,10 +189,14 @@ def check_required_version(bundles: dict, required: str, problems: list) -> None
 
 
 def check_dependencies(bundles: dict, problems: list) -> None:
+    packaged = {name: headers.get("Bundle-Version", "") for name, headers in bundles.items()}
+    available = {**DISTRIBUTION_MODULES, **PREREQUISITE_MODULES, **packaged}
     for name, headers in bundles.items():
-        for dep_name in depends_names(headers.get("Jahia-Depends", "")):
-            if dep_name not in bundles and dep_name not in DISTRIBUTION_MODULES | PREREQUISITE_MODULES:
+        for dep_name, version_range in mandatory_dependencies(headers.get("Jahia-Depends", "")).items():
+            if dep_name not in available:
                 problems.append(f"{name}: depends on {dep_name}, which is not in the package, the distribution or the prerequisites")
+            elif not accepts(version_range, available[dep_name]):
+                problems.append(f"{name}: depends on {dep_name}={version_range}, but the pack relies on {available[dep_name]}")
 
 
 def check_provisioning(coordinates: list, problems: list) -> None:
