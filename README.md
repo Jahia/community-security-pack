@@ -158,7 +158,8 @@ Store.
   - The documentation of `brute-force-login-protection` states that one node with cluster mode
     on is enough for that module.
   - When cluster mode is off, the two modules stay installed but not started. The package upload
-    reports a resolution error for each one, and the other modules start as usual.
+    reports a resolution error for each one, and the other modules start as usual. The health check
+    then answers 503: see [Behaviour to know before you install](#behaviour-to-know-before-you-install).
 - **On a cluster, the same TOTP encryption key on every node, before the first enrollment.**
   `mfa-factors-totp` encrypts the TOTP secrets with a key. Set `secret.encryption.key` in
   `karaf/etc/org.jahia.modules.totp.cfg` to the same value on every node. The documentation of
@@ -255,6 +256,23 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
 
   Read [the documentation of the module](https://github.com/Jahia/jahia-session-manager/blob/1_0_0/README.md)
   before you give the role.
+- **The health check answers 503 while a module of the pack is not started.** The probe
+  `ModuleState` of `server-availability-manager` is then `RED`, and a load balancer that reads
+  `/modules/healthcheck` can take the server out. A new Jahia 8.2.3.12 without the pack answers 200.
+  Two cases lead to this state:
+  - `app-shell` 4.1 or `jcontent` 3.7 is missing. Install them before the pack.
+  - Cluster mode is off, so `brute-force-login-protection` and `distributed-sessions` never start.
+    Switch cluster mode on, or exclude the two modules from the probe before you install the pack.
+    To exclude them, run this provisioning script:
+
+    ```yaml
+    - editConfiguration: 'org.jahia.modules.sam.healthcheck.ProbesRegistry'
+      properties:
+        probes.ModuleState.blacklist: 'brute-force-login-protection,distributed-sessions'
+    ```
+
+    The setting replaces an earlier value of `probes.ModuleState.blacklist`, so add the modules that
+    you already exclude.
 - **`hardening-report` reports findings as soon as the pack is installed.** The checks change no
   setting. On a new Jahia 8.2.3.12 with the pack, these checks give a warning:
   - `RootDirectLogin` and `RootSecondFactor` warn until you configure `jahia-sudo` and the MFA

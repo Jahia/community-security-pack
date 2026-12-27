@@ -120,6 +120,10 @@ suite:
   other values of `COMPOSE_PROJECT_NAME`, `JAHIA_HOST_PORT` and `JAHIA_DEBUG_HOST_PORT`.
 - **The provisioning API answers 200 when a module does not start.** Only `01-install.cy.ts` shows
   that the pack runs.
+- **The suite does not test the health check on a Jahia that is not in cluster mode.** A module that
+  is not started turns the probe `ModuleState` to `RED`, and `/modules/healthcheck` answers 503. A
+  test by hand on 2026-12-27 showed this, and the setting of the README gave 200 again, also after a
+  restart.
 - **The upload signs the administrator out**, because `distributed-sessions` replaces the sessions
   when it starts. The spec therefore waits for a new page, and reads no result message.
 - **Run `ci.build.sh` after each change** in `pom.xml`, `provisioning.yaml` or `tests/`. The image
