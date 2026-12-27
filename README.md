@@ -89,7 +89,7 @@ unsafe setting, report it and correct it.
 |---|---|---|---|
 | `security-updates` | 1.2.0 | A vanilla Jahia does not show which installed components have a security update. This module lists, in the administration, the installed components for which the Jahia Store publishes a security update, with the recommended version. | 8.8 |
 | `securitytxt` | 2.0.6 | A vanilla Jahia serves no `security.txt` file. This module generates the `security.txt` file of each site, which tells a security researcher how to report a vulnerability. | 8.8 |
-| `hardening-report` | 0.1.0 | A vanilla Jahia does not report its unsafe settings in one place. This module runs 14 checks on the security configuration of the running Jahia. Examples are the operating mode, the CSRF protection and the login of `root`. Each check is a probe of `server-availability-manager`, so a monitoring tool that reads the health check gets the result. A GraphQL field gives the whole report, with a fix for each finding. | 8.9 |
+| `hardening-report` | 0.2.0 | A vanilla Jahia does not report its unsafe settings in one place. This module runs 14 checks on the security configuration of the running Jahia. Examples are the operating mode, the CSRF protection and the login of `root`. Each check is a probe of `server-availability-manager`, so a monitoring tool that reads the health check gets the result. A screen of the administration and a GraphQL field give the whole report, with a fix for each finding. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 8.9 |
 | `module-management-community` | 1.0.3 | The **Modules** screen of a vanilla Jahia does not show which modules are out of date. This module shows the available update of each installed module, and installs it from the Jahia Store. It can also preview an update, go back to the previous version of a module, and export the installed modules as a provisioning script. The module needs `jcontent` 3.7 or later: see [Requirements](#requirements). | 8.8, 8.19 |
 
 ### Logging
@@ -112,8 +112,8 @@ These modules give no security measure. Other modules of the pack need them, and
 | `richtext-ckeditor5` | 1.1.0 | `root-login-notification` and `jcr-account-creation-notification`, for the body of their email. |
 
 The versions are the latest ones on the Jahia Store on 2026-12-23. `security-event-log` 1.0.0 and
-`jahia-session-manager` 1.0.0 are the releases of 2026-12-24, and `hardening-report` 0.1.0 is the
-release of 2026-12-25. `module-management-community` 1.0.3 is the release of 2026-12-06. The pack
+`jahia-session-manager` 1.0.0 are the releases of 2026-12-24, and `hardening-report` 0.2.0 is the
+release of 2026-12-26. `module-management-community` 1.0.3 is the release of 2026-12-06. The pack
 resolves the modules from the Jahia public Maven repository, which serves the same files as the
 Store.
 
@@ -121,13 +121,15 @@ Store.
 
 - Jahia 8.2.3.11 or later. `jahia-session-manager` requires this version, which is the highest one
   that a bundled module requires.
-- **`app-shell` 4.1.0 or later, for `jahia-session-manager`.** Jahia 8.2.3.12 ships `app-shell`
-  3.4.1, and the pack does not include `app-shell`. Install `app-shell` 4.1.0 before you
-  install the pack. The Jahia public Maven repository has it, and the provisioning API installs it
+- **`app-shell` 4.1.0 or later, for `jahia-session-manager` and `hardening-report`.** Jahia 8.2.3.12
+  ships `app-shell` 3.4.1, and the pack does not include `app-shell`. Install `app-shell` 4.1.0
+  before you install the pack. The Jahia public Maven repository has it, and the provisioning API installs it
   with `installOrUpgradeBundle: 'mvn:org.jahia.modules/app-shell/4.1.0'`.
-  - Without `app-shell` 4.1, `jahia-session-manager` stays installed but not started, and the
-    package upload reports a resolution error for it. The other modules start as usual.
-  - If you install `app-shell` 4.1.0 after the pack, `jahia-session-manager` then starts by itself.
+  - Without `app-shell` 4.1, these two modules stay installed but not started, and the package
+    upload reports a resolution error for each one. The other modules start as usual.
+  - `hardening-report` 0.1.0 had no such requirement. If you upgrade it without `app-shell` 4.1, its
+    probes disappear from the health check until you install `app-shell` 4.1.0.
+  - If you install `app-shell` 4.1.0 after the pack, the two modules then start by themselves.
   - `app-shell` is the base of the Jahia interfaces, and version 4 is a major version. If you
     maintain a custom UI extension, read the
     [release notes of `app-shell` 4.0.0](https://github.com/Jahia/app-shell/releases/tag/4_0_0)
@@ -253,7 +255,7 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
 
   Read [the documentation of the module](https://github.com/Jahia/jahia-session-manager/blob/1_0_0/README.md)
   before you give the role.
-- **`hardening-report` reports findings as soon as the pack is installed.** The module changes no
+- **`hardening-report` reports findings as soon as the pack is installed.** The checks change no
   setting. On a new Jahia 8.2.3.12 with the pack, these checks give a warning:
   - `RootDirectLogin` and `RootSecondFactor` warn until you configure `jahia-sudo` and the MFA
     modules for `root`. The pack installs these modules, but it does not configure them.
@@ -273,8 +275,10 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
   - The messages of the probes describe the configuration of the server. Limit the access to the
     health check and to the monitoring data.
   - On a cluster, each node gives its own report.
+  - The report is also in **Administration → Server → Configuration → Hardening report**. The
+    **Settings** tab of this screen can disable a check, and it needs the permission `admin`.
 
-  Read [the documentation of the module](https://github.com/Jahia/hardening-report/blob/0_1_0/README.md)
+  Read [the documentation of the module](https://github.com/Jahia/hardening-report/blob/0_2_0/README.md)
   for the list of the checks.
 - **`module-management-community` can change the modules of the whole server.** Its two screens are in
   **Administration → Server → Modules and Extensions**. Know these points before you use the module:
@@ -302,7 +306,7 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
 | Module | Why |
 |---|---|
 | `mfa-factors-login-ui` | It is a JavaScript module (`.tgz`), and a Jahia package carries only `.jar` modules. Install it from the Jahia Store to get the MFA login and enrollment screens. |
-| `app-shell` 4.1.0 | It changes the interface of the whole Jahia, so each administrator decides when to upgrade it. `jahia-session-manager` needs it: see [Requirements](#requirements). |
+| `app-shell` 4.1.0 | It changes the interface of the whole Jahia, so each administrator decides when to upgrade it. `jahia-session-manager` and `hardening-report` need it: see [Requirements](#requirements). |
 | `jcontent` 3.8.2 | It changes the interface of the editors, so each administrator decides when to upgrade it. `module-management-community` needs `jcontent` 3.7 or later: see [Requirements](#requirements). |
 | `security-filter` 2.0.0 | It targets Jahia 8.0. Jahia 8.2 already ships a newer version. |
 | `access-rights-utils` | It depends on `extended-groovy-console`. |

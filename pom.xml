@@ -173,11 +173,13 @@
         </dependency>
 
         <!-- Configuration checks (ISO 27001, Annex A 8.9): a report on the security configuration of
-             the running Jahia, as probes of server-availability-manager. It changes no setting. -->
+             the running Jahia, as probes of server-availability-manager and in a screen. The checks
+             change no setting. It starts only with app-shell 4.1 or later, which the administrator
+             installs first: the pack does not include app-shell. -->
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>hardening-report</artifactId>
-            <version>0.1.0</version>
+            <version>0.2.0</version>
         </dependency>
         <!-- Module updates: the screen shows the installed modules that have an update, and installs it.
              It starts only with jcontent 3.7 or later, which the administrator installs first:

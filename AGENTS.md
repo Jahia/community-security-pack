@@ -291,10 +291,10 @@ interface of the whole Jahia. The lab tests install `app-shell` 4.1.0 first.
 the administrator installs it before the pack, as `app-shell`. Do not add `jcontent` to the pack,
 because its upgrade changes the interface of the editors.
 
-`hardening-report` 0.1.0 of 2026-12-25 is in the pack. It gives probes to
+`hardening-report` 0.2.0 of 2026-12-26 is in the pack. It gives probes to
 `server-availability-manager`, and its checks of the `root` account read `jahia-sudo` and the MFA
-modules. Run its probes again on a lab after each update of these modules. No other module is in
-development for the pack.
+modules. Run its probes again on a lab after each update of these modules. Since 0.2.0 it has an
+administration screen and needs `app-shell` 4.1, as `jahia-session-manager`.
 
 ## Conventions
 

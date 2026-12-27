@@ -6,6 +6,7 @@ describe('Community Security Pack: administration screens', {testIsolation: fals
         {key: 'bruteForceLoginProtection', heading: 'Brute Force Login Protection'},
         {key: 'clamavFilter', heading: 'ClamAV Antivirus Settings'},
         {key: 'content-integrity', heading: 'Content Integrity'},
+        {key: 'hardeningReport', heading: 'Hardening report'},
         {key: 'jahia-sudo-settings', heading: 'Sudo settings'},
         {key: 'jcrAccountCreationNotification', heading: 'JCR Account Creation Notification Settings'},
         {key: 'mfa-extensions-settings', heading: 'MFA Community - global configuration'},
