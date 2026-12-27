@@ -58,10 +58,10 @@
     - 'mvn:org.jahia.community/jahia-sudo/1.0.0'
     # Session management: the list of the HTTP sessions, and the end of a session.
     # It starts only with app-shell 4.1 or later, which this script does not install.
-    - 'mvn:org.jahia.community/jahia-session-manager/1.0.0'
+    - 'mvn:org.jahia.community/jahia-session-manager/1.0.1'
     # Logging: one JSON line for each security event, in security-events.log, for a SIEM.
     # It records from its start, with no configuration.
-    - 'mvn:org.jahia.community/security-event-log/1.0.0'
+    - 'mvn:org.jahia.community/security-event-log/2.0.0'
     # Configuration checks: a report on the security configuration of the running Jahia, as probes
     # of server-availability-manager and in a screen. The checks change no setting.
     # It starts only with app-shell 4.1 or later, which this script does not install.

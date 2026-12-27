@@ -52,7 +52,7 @@ measure, and the organization must still configure it, operate it and keep a rec
 | `mfa-factors-totp` | 0.5.0 | This module adds a time-based one-time password as a second factor. The user enrolls with an authenticator application, and Jahia stores the secret encrypted. | 8.5 |
 | `mfa-factors-webauthn` | 0.5.0 | This module adds WebAuthn as a second factor: passkeys, hardware security keys and the fingerprint or face readers of a device. A WebAuthn credential works only on the origin that registered it, so a phishing site cannot use it. | 8.5 |
 | `jahia-sudo` | 1.0.0 | In a vanilla Jahia, a person who needs the rights of the `root` account signs in with the password of that account. With this module, a named user proves their identity again, then acts as another account, such as `root`. The elevation ends at its time limit, which is 15 minutes by default. The module can also refuse the direct login of `root`. It writes each elevation to an audit log, with the name of the real user. | 8.2 |
-| `jahia-session-manager` | 1.0.0 | A vanilla Jahia has no screen that shows who is signed in. This module lists the HTTP sessions of the signed-in users. An administrator can end one session, or all the sessions of a user, for example after an account compromise. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 5.15, 8.5 |
+| `jahia-session-manager` | 1.0.1 | A vanilla Jahia has no screen that shows who is signed in. This module lists the HTTP sessions of the signed-in users. An administrator can end one session, or all the sessions of a user, for example after an account compromise. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 5.15, 8.5 |
 | `brute-force-login-protection` | 3.1.4 | The Jahia distribution has no module that bans an IP address after repeated failed logins. This module counts the failed logins of each IP address in a time window and bans the address, with longer bans for a repeat offender. It covers the login form, the SSO valves, HTTP Basic and personal API tokens. | 8.5 |
 | `prevent-cross-sites-access` | 2.0.0 | In a vanilla Jahia, a request to the host name of one site can read the live content of another site of the same server. This module rejects that request. | 8.3 |
 | `root-login-notification` | 2.0.6 | A vanilla Jahia sends no alert when the `root` account logs in. This module sends an email each time the `root` account logs in. | 8.16 |
@@ -99,7 +99,7 @@ an incident and investigate it.
 
 | Module | Version | What it adds to a vanilla Jahia | Annex A |
 |---|---|---|---|
-| `security-event-log` | 1.0.0 | A vanilla Jahia has no single log of its security events. This module writes one JSON line for each security event to the file `security-events.log`. The file collector of a SIEM reads that file. The module records the logins, the failed logins and the logouts. It records the changes of users, groups, roles, access rights and personal API tokens. It also records the changes of modules and OSGi configurations, and the calls to the provisioning API and to the Groovy console. | 8.15, 8.16 |
+| `security-event-log` | 2.0.0 | A vanilla Jahia has no single log of its security events. This module writes one JSON line for each security event to the file `security-events.log`. The file collector of a SIEM reads that file. The module records the logins, the failed logins and the logouts. It records the changes of users, groups, roles, access rights and personal API tokens. It also records the changes of modules and OSGi configurations, and the calls to the provisioning API and to the Groovy console. | 8.15, 8.16 |
 
 ### Dependencies
 
@@ -111,8 +111,8 @@ These modules give no security measure. Other modules of the pack need them, and
 | `user-password-authentication-api` | 0.2.0 | The three MFA modules. It is the User Password Authentication (UPA) API of Jahia. |
 | `richtext-ckeditor5` | 1.1.0 | `root-login-notification` and `jcr-account-creation-notification`, for the body of their email. |
 
-The versions are the latest ones on the Jahia Store on 2026-12-23. `security-event-log` 1.0.0 and
-`jahia-session-manager` 1.0.0 are the releases of 2026-12-24, and `hardening-report` 0.2.0 is the
+The versions are the latest ones on the Jahia Store on 2026-12-23. `security-event-log` 2.0.0 and
+`jahia-session-manager` 1.0.1 are the releases of 2026-12-25, and `hardening-report` 0.2.0 is the
 release of 2026-12-26. `security-updates` 1.3.0 and
 `module-management-community` 1.1.0 are the releases of 2026-12-27. The pack resolves the modules
 from the Jahia public Maven repository, which serves the same files as the Store.
@@ -252,8 +252,15 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
   - `jahia-session-manager` sends its events to this log. The other modules of the pack do not
     send their own events. For example, the log has no line for an MFA challenge or for a ban of
     `brute-force-login-protection`.
+  - Version 2.0.0 changes the format of a line, and its field `schemaVersion` is `2.0`. If your SIEM
+    already reads the file of version 1.0.0, change its parser before you upgrade the pack. The file
+    then contains lines of the two formats. The
+    [release notes](https://github.com/Jahia/security-event-log/releases/tag/2_0_0) list the changes.
+  - Some proxies ask for a `Basic` credential of their own and send its header on to Jahia. Each
+    request of a signed-in user then gives a `LOGIN_FAILURE` event. Configure the proxy so that it
+    removes its `Authorization` header.
 
-  Read [the documentation of the module](https://github.com/Jahia/security-event-log/blob/1_0_0/README.md)
+  Read [the documentation of the module](https://github.com/Jahia/security-event-log/blob/2_0_0/README.md)
   for the list of the events and the fields of a line.
 - **`jahia-session-manager` gives its page to `root` only, until you give its role.** The module
   adds the server role `session-manager-administrator`. The role `server-administrator` of Jahia
@@ -265,10 +272,12 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
   - The module does not lock an account and does not cancel a personal API token. After an account
     compromise, also lock the account or change its password, and delete its tokens.
   - On a cluster, the end of a session of another node gives two `SESSION_TERMINATED` events. The
-    first event has the outcome `requested`, but `security-event-log` 1.0.0 writes it as `success`.
-    Only the second event, with the field `detail.relayed`, shows whether the session ended.
+    first event means that the request was sent. `security-event-log` writes it with the outcome
+    `unknown`, and with `requested` in `detail.outcomeRaw`. Only the second event, with the field
+    `detail.relayed`, shows whether the session ended.
+  - A refused request to end a session also gives an event, with the outcome `failure`.
 
-  Read [the documentation of the module](https://github.com/Jahia/jahia-session-manager/blob/1_0_0/README.md)
+  Read [the documentation of the module](https://github.com/Jahia/jahia-session-manager/blob/1_0_1/README.md)
   before you give the role.
 - **The health check answers 503 while a module of the pack is not started.** The probe
   `ModuleState` of `server-availability-manager` is then `RED`, and a load balancer that reads

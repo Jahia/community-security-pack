@@ -90,12 +90,15 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 ### Traps in the build
 
 - **A module installed in `~/.m2` by `mvn install` hides the file of Nexus.** Maven then packages
-  the local file, and the build passes even when Nexus does not have the module. On 2026-12-24, the
-  local `security-updates` 1.2.0 differed from the Nexus file, in its build metadata only. An entry
-  that ends with `>=` in `_remote.repositories` shows a local install.
+  the local file, and the build passes even when Nexus does not have the module. On 2026-12-27, two
+  local files differed from the files of Nexus. The file of `jahia-session-manager` 1.0.1 differed in
+  its build metadata only. The file of `user-password-authentication-api` 0.2.0 had other class
+  files, because another JDK compiled it. An entry that ends with `>=` in `_remote.repositories` shows a local install. The jar of
+  `user-password-authentication-api` did not have this entry, so compare the SHA-256.
 - **Before you release the package, compare each module with Nexus.** Download the module with
   `mvn dependency:get -Dartifact=<groupId>:<artifactId>:<version> -Dtransitive=false -Dmaven.repo.local=<empty folder>`,
-  then compare the SHA-256 of the two files.
+  then compare the SHA-256 of the two files. A build with `-Dmaven.repo.local=<empty folder>` takes
+  every file from Nexus, and it lasts some minutes.
 
 ## How Jahia installs the two deliverables
 
@@ -283,9 +286,10 @@ The pack also follows the releases of `Jahia/jahia-sudo`. Release 1.0.0 of 2026-
 pack. Its `totp` proof imports a package of `mfa-factors-extensions` from version 0.5, so update
 the MFA modules and `jahia-sudo` together.
 
-`security-event-log` 1.0.0 of 2026-12-24 is in the pack.
+`security-event-log` 2.0.0 of 2026-12-25 is in the pack. It changes the format of a line, so read the
+section on the versions of the format in its README before each update.
 
-`jahia-session-manager` 1.0.0 of 2026-12-24 is in the pack. It needs `app-shell` 4.1, and Jahia
+`jahia-session-manager` 1.0.1 of 2026-12-25 is in the pack. It needs `app-shell` 4.1, and Jahia
 8.2.3.12 ships `app-shell` 3.4.1. The maintainer decided that the administrator installs `app-shell`
 4.1.0 before the pack. Do not add `app-shell` to the pack: an upgrade of `app-shell` changes the
 interface of the whole Jahia. The lab tests install `app-shell` 4.1.0 first.
