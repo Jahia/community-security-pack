@@ -259,6 +259,7 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
 - **The health check answers 503 while a module of the pack is not started.** The probe
   `ModuleState` of `server-availability-manager` is then `RED`, and a load balancer that reads
   `/modules/healthcheck` can take the server out. A new Jahia 8.2.3.12 without the pack answers 200.
+
   Two cases lead to this state:
   - `app-shell` 4.1 or `jcontent` 3.7 is missing. Install them before the pack.
   - Cluster mode is off, so `brute-force-login-protection` and `distributed-sessions` never start.
