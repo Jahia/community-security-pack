@@ -8,8 +8,8 @@
 # brute-force-login-protection and distributed-sessions start only on a clustered Jahia
 # (they need Hazelcast), and
 # clamav-filter rejects every upload until a ClamAV daemon answers: see README.md.
-# jahia-session-manager and hardening-report start only with app-shell 4.1 or later. This script
-# does not install app-shell: install it before you run the script, see README.md.
+# jahia-session-manager, hardening-report and security-updates start only with app-shell 4.1 or
+# later. This script does not install app-shell: install it before you run the script, see README.md.
 # module-management-community starts only with jcontent 3.7 or later. This script does not install
 # jcontent: install jcontent 3.8.2 before you run the script, see README.md.
 # The modules resolve from the Jahia public Maven repository, which the default
@@ -32,7 +32,8 @@
     - 'mvn:org.jahia.community.modules/prevent-cross-sites-access/2.0.0'
     - 'mvn:org.jahia.community/root-login-notification/2.0.6'
     - 'mvn:org.jahia.community/securitytxt/2.0.6'
-    - 'mvn:org.jahia.community/security-updates/1.2.0'
+    # It starts only with app-shell 4.1 or later, which this script does not install.
+    - 'mvn:org.jahia.community/security-updates/1.3.0'
     # Integrity and confidentiality (ISO 27001): content checks and request hardening.
     - 'mvn:org.jahia.community/content-integrity/4.1.3'
     - 'mvn:org.jahia.modules/request-safety-patch/1.20.0'

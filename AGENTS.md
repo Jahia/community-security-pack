@@ -300,6 +300,10 @@ because its upgrade changes the interface of the editors.
 modules. Run its probes again on a lab after each update of these modules. Since 0.2.0 it has an
 administration screen and needs `app-shell` 4.1, as `jahia-session-manager`.
 
+`security-updates` 1.3.0 of 2026-12-27 is in the pack. Since 1.3.0 it needs `app-shell` 4.1, and it
+gives a Java API that `module-management-community` 1.1.0 will use to install only the security
+updates.
+
 ## Conventions
 
 - Commit each change at once. Stage only the files of the change, and sign the commit:

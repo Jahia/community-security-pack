@@ -82,10 +82,12 @@
             <artifactId>securitytxt</artifactId>
             <version>2.0.6</version>
         </dependency>
+        <!-- It starts only with app-shell 4.1 or later, which the administrator installs first:
+             the pack does not include app-shell. -->
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>security-updates</artifactId>
-            <version>1.2.0</version>
+            <version>1.3.0</version>
         </dependency>
 
         <!-- Integrity and confidentiality (ISO 27001): content checks and request hardening -->
