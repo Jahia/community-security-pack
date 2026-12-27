@@ -1,8 +1,8 @@
 # The modules that the administrator installs before the pack, see "Requirements" in README.md.
-# jahia-session-manager, hardening-report and security-updates need app-shell 4.1. Jahia 8.2.3.12
-# ships app-shell 3.4.1.
+# jahia-session-manager, hardening-report, security-updates and module-management-community need
+# app-shell 4.1. Jahia 8.2.3.12 ships app-shell 3.4.1.
 - installOrUpgradeBundle: 'mvn:org.jahia.modules/app-shell/4.1.0'
   autoStart: true
-# module-management-community needs jcontent 3.7. Jahia 8.2.3.12 ships jcontent 3.6.2.
+# module-management-community also needs jcontent 3.7. Jahia 8.2.3.12 ships jcontent 3.6.2.
 - installOrUpgradeBundle: 'mvn:org.jahia.modules/jcontent/3.8.2'
   autoStart: true

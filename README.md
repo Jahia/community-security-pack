@@ -90,7 +90,7 @@ unsafe setting, report it and correct it.
 | `security-updates` | 1.3.0 | A vanilla Jahia does not show which installed components have a security update. This module lists, in the administration, the installed components for which the Jahia Store publishes a security update, with the recommended version. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 8.8 |
 | `securitytxt` | 2.0.6 | A vanilla Jahia serves no `security.txt` file. This module generates the `security.txt` file of each site, which tells a security researcher how to report a vulnerability. | 8.8 |
 | `hardening-report` | 0.2.0 | A vanilla Jahia does not report its unsafe settings in one place. This module runs 14 checks on the security configuration of the running Jahia. Examples are the operating mode, the CSRF protection and the login of `root`. Each check is a probe of `server-availability-manager`, so a monitoring tool that reads the health check gets the result. A screen of the administration and a GraphQL field give the whole report, with a fix for each finding. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 8.9 |
-| `module-management-community` | 1.0.3 | The **Modules** screen of a vanilla Jahia does not show which modules are out of date. This module shows the available update of each installed module, and installs it from the Jahia Store. It can also preview an update, go back to the previous version of a module, and export the installed modules as a provisioning script. The module needs `jcontent` 3.7 or later: see [Requirements](#requirements). | 8.8, 8.19 |
+| `module-management-community` | 1.1.0 | The **Modules** screen of a vanilla Jahia does not show which modules are out of date. This module shows the available update of each installed module, and installs it from the Jahia Store. It can also preview an update, go back to the previous version of a module, and export the installed modules as a provisioning script. A schedule, off by default, can install all the updates, or only the updates that fix a known security issue. The module needs `app-shell` 4.1 and `jcontent` 3.7 or later: see [Requirements](#requirements). | 8.8, 8.19 |
 
 ### Logging
 
@@ -113,26 +113,27 @@ These modules give no security measure. Other modules of the pack need them, and
 
 The versions are the latest ones on the Jahia Store on 2026-12-23. `security-event-log` 1.0.0 and
 `jahia-session-manager` 1.0.0 are the releases of 2026-12-24, and `hardening-report` 0.2.0 is the
-release of 2026-12-26. `security-updates` 1.3.0 is the release of 2026-12-27.
-`module-management-community` 1.0.3 is the release of 2026-12-06. The pack resolves the modules from
-the Jahia public Maven repository, which serves the same files as the Store.
+release of 2026-12-26. `security-updates` 1.3.0 and
+`module-management-community` 1.1.0 are the releases of 2026-12-27. The pack resolves the modules
+from the Jahia public Maven repository, which serves the same files as the Store.
 
 ## Requirements
 
-- Jahia 8.2.3.11 or later. `jahia-session-manager` and `security-updates` require this version, which
-  is the highest one that a bundled module requires.
-- **`app-shell` 4.1.0 or later, for `jahia-session-manager`, `hardening-report` and
-  `security-updates`.** Jahia 8.2.3.12 ships `app-shell` 3.4.1, and the pack does not include
-  `app-shell`. Install `app-shell` 4.1.0 before you install the pack. The Jahia public Maven
+- Jahia 8.2.3.11 or later. `jahia-session-manager`, `security-updates` and
+  `module-management-community` require this version, which is the highest one that a bundled module
+  requires.
+- **`app-shell` 4.1.0 or later, for `jahia-session-manager`, `hardening-report`, `security-updates`
+  and `module-management-community`.** Jahia 8.2.3.12 ships `app-shell` 3.4.1, and the pack does not
+  include `app-shell`. Install `app-shell` 4.1.0 before you install the pack. The Jahia public Maven
   repository has it, and the provisioning API installs it with
   `installOrUpgradeBundle: 'mvn:org.jahia.modules/app-shell/4.1.0'`.
-  - Without `app-shell` 4.1, these three modules stay installed but not started, and the package
+  - Without `app-shell` 4.1, these four modules stay installed but not started, and the package
     upload reports a resolution error for each one. The other modules start as usual.
-  - `hardening-report` 0.1.0 and `security-updates` 1.2.0 had no such requirement. If you upgrade
-    them without `app-shell` 4.1, the two modules stop until you install `app-shell` 4.1.0. The probes
-    of `hardening-report` then disappear from the health check, and no screen lists the security
-    updates.
-  - If you install `app-shell` 4.1.0 after the pack, the three modules then start by themselves.
+  - `hardening-report` 0.1.0, `security-updates` 1.2.0 and `module-management-community` 1.0.3 had
+    no such requirement. If you upgrade them without `app-shell` 4.1, the three modules stop until you
+    install `app-shell` 4.1.0. The probes of `hardening-report` then disappear from the health check,
+    and no screen lists the updates.
+  - If you install `app-shell` 4.1.0 after the pack, the four modules then start by themselves.
   - `app-shell` is the base of the Jahia interfaces, and version 4 is a major version. If you
     maintain a custom UI extension, read the
     [release notes of `app-shell` 4.0.0](https://github.com/Jahia/app-shell/releases/tag/4_0_0)
@@ -314,16 +315,43 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
   for the list of the checks.
 - **`module-management-community` can change the modules of the whole server.** Its two screens are in
   **Administration → Server → Modules and Extensions**. Know these points before you use the module:
-  - Each operation needs the permission `provisioningAccess`, which lets a user install any code on
-    the server. Give this permission to the administrators of the platform only.
-  - The module updates nothing by itself, because its default configuration has
-    `updateOnModuleStartup = false`.
+  - The actions on modules need the permission `admin`. The upload, the import and the export need
+    `provisioningAccess`. Each of the two permissions lets a user install code on the server, so give
+    them to the administrators of the platform only.
+  - The module updates nothing by itself with its default configuration. `updateOnModuleStartup` is
+    `false`, and the schedule `updateModulesInBackgroundCron` is empty.
   - Jahia downloads the list of modules from `https://store.jahia.com`. Without that access, the
     module uses the list of its own release, so it does not show later updates.
   - Before you update a module of the pack, read [Requirements](#requirements), because a new version
     can need more. Preview the update first with the dry run.
 
-  Read [the documentation of the module](https://github.com/Jahia/module-management-community/blob/1_0_3/README.md)
+  To install the security updates on a schedule, set these two values in
+  `karaf/etc/org.jahia.support.modulemanagement.services.ModuleManagementCommunityService.cfg`:
+
+  ```properties
+  # Every Sunday at 3 AM, in the time zone of the server
+  updateModulesInBackgroundCron = 0 0 3 ? * SUN
+  updateModulesInBackgroundSecurityOnly = true
+  ```
+
+  - The job reads the report of `security-updates`. It installs the lowest version that fixes the
+    known issues of a module, not the latest version. These issues include the issues that the owner
+    of a module reports, which Jahia has not reviewed.
+  - The job skips a module that is not in the module list of the Jahia Store, and writes a warning in
+    the log. On 2026-12-27, this is the case of `jcrestapi`. Install `jcrestapi` 3.4.1 yourself, with
+    `- installOrUpgradeBundle: 'mvn:org.jahia.modules/jcrestapi/3.4.1'` in the provisioning API.
+  - The job does not install the modules itself. It writes a provisioning script, and Jahia runs this
+    script within 5 minutes. The log line `sent to provisioning` therefore does not show that the
+    installation succeeded. Check the versions in the **Modules management** screen.
+  - The job installs nothing when it finds more updates than `maxModulesToUpdate`, which is 10 by
+    default. It also installs nothing without a recent report of `security-updates`.
+  - On a cluster, only the processing node runs the job.
+  - Without `updateModulesInBackgroundSecurityOnly = true`, the job installs every update, major
+    versions included. It then also updates `app-shell`, `jcontent` and the modules of the pack to
+    versions that the tests of the pack do not cover. List in `excludedModules` the modules that you
+    update by hand.
+
+  Read [the documentation of the module](https://github.com/Jahia/module-management-community/blob/1_1_0/README.md)
   before you give the permission.
 - **On a cluster, the package upload can sign you out.** `distributed-sessions` replaces the session
   store when it starts, so you can see the login page in place of the result of the upload. The
@@ -338,7 +366,7 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
 | Module | Why |
 |---|---|
 | `mfa-factors-login-ui` | It is a JavaScript module (`.tgz`), and a Jahia package carries only `.jar` modules. Install it from the Jahia Store to get the MFA login and enrollment screens. |
-| `app-shell` 4.1.0 | It changes the interface of the whole Jahia, so each administrator decides when to upgrade it. `jahia-session-manager`, `hardening-report` and `security-updates` need it: see [Requirements](#requirements). |
+| `app-shell` 4.1.0 | It changes the interface of the whole Jahia, so each administrator decides when to upgrade it. `jahia-session-manager`, `hardening-report`, `security-updates` and `module-management-community` need it: see [Requirements](#requirements). |
 | `jcontent` 3.8.2 | It changes the interface of the editors, so each administrator decides when to upgrade it. `module-management-community` needs `jcontent` 3.7 or later: see [Requirements](#requirements). |
 | `security-filter` 2.0.0 | It targets Jahia 8.0. Jahia 8.2 already ships a newer version. |
 | `access-rights-utils` | It depends on `extended-groovy-console`. |

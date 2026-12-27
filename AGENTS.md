@@ -290,10 +290,15 @@ the MFA modules and `jahia-sudo` together.
 4.1.0 before the pack. Do not add `app-shell` to the pack: an upgrade of `app-shell` changes the
 interface of the whole Jahia. The lab tests install `app-shell` 4.1.0 first.
 
-`module-management-community` 1.0.3 of 2026-12-06 is in the pack since 2026-12-26. It needs `jcontent`
+`module-management-community` 1.1.0 of 2026-12-27 is in the pack. It needs `app-shell` 4.1 and `jcontent`
 3.7, and Jahia 8.2.3.12 ships `jcontent` 3.6.2. The maintainer decided to use `jcontent` 3.8.2, and
 the administrator installs it before the pack, as `app-shell`. Do not add `jcontent` to the pack,
 because its upgrade changes the interface of the editors.
+
+To test its schedule on a cluster, install `legacy-default-components` 1.0.0, uninstall each more
+recent version of it, and run a new check of `security-updates`. On 2026-12-27, the schedule then
+installed version 1.3.0 on the two nodes. The job writes its script in `patches/provisioning`, and
+Jahia reads this folder every 5 minutes, so wait for that time before you read the result.
 
 `hardening-report` 0.2.0 of 2026-12-26 is in the pack. It gives probes to
 `server-availability-manager`, and its checks of the `root` account read `jahia-sudo` and the MFA
@@ -301,8 +306,8 @@ modules. Run its probes again on a lab after each update of these modules. Since
 administration screen and needs `app-shell` 4.1, as `jahia-session-manager`.
 
 `security-updates` 1.3.0 of 2026-12-27 is in the pack. Since 1.3.0 it needs `app-shell` 4.1, and it
-gives a Java API that `module-management-community` 1.1.0 will use to install only the security
-updates.
+gives a Java API that `module-management-community` uses to install only the security updates. Update
+the two modules together, and test the schedule again on a cluster.
 
 ## Conventions
 

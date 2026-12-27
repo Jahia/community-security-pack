@@ -184,12 +184,13 @@
             <version>0.2.0</version>
         </dependency>
         <!-- Module updates: the screen shows the installed modules that have an update, and installs it.
-             It starts only with jcontent 3.7 or later, which the administrator installs first:
-             the pack does not include jcontent. -->
+             A schedule can install the updates, or the security updates only: it is off by default.
+             It starts only with app-shell 4.1 and jcontent 3.7 or later, which the administrator
+             installs first: the pack includes neither of them. -->
         <dependency>
             <groupId>org.jahia.support.modules</groupId>
             <artifactId>module-management-community</artifactId>
-            <version>1.0.3</version>
+            <version>1.1.0</version>
         </dependency>
     </dependencies>
 

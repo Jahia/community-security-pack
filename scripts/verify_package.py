@@ -44,9 +44,9 @@ DISTRIBUTION_MODULES = {
 }
 
 # Modules that the administrator installs before the pack, at the version that README.md states.
-# jahia-session-manager, hardening-report and security-updates need app-shell 4.1, and Jahia
-# 8.2.3.12 ships app-shell 3.4.1.
-# module-management-community needs jcontent 3.7, and Jahia 8.2.3.12 ships jcontent 3.6.2.
+# jahia-session-manager, hardening-report, security-updates and module-management-community need
+# app-shell 4.1, and Jahia 8.2.3.12 ships app-shell 3.4.1.
+# module-management-community also needs jcontent 3.7, and Jahia 8.2.3.12 ships jcontent 3.6.2.
 PREREQUISITE_MODULES = {"app-shell": "4.1.0", "jcontent": "3.8.2"}
 
 
