@@ -218,7 +218,7 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
 | Provisioning, second run | The response lists no install, no start and no uninstall. |
 | Package, second upload | Each module reports "already exists in version X". |
 | EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
-| Cluster lab | All 22 modules are started, on both nodes. |
+| Cluster lab | All 23 modules are started, on both nodes. |
 | Probes of `hardening-report` | The module gives 14 probes. On a new standalone lab, five probes of severity LOW are `YELLOW`: `ClusterOnlyModules`, `KarafSshConsole`, `RootDirectLogin`, `RootSecondFactor` and `SessionCookieSecure`. On a cluster, `ClusterOnlyModules` is `GREEN`. |
 | Upgrade by the provisioning script | The response lists the uninstall of each previous version, then the install and the start of each new version. |
 | Upgrade by the package | Each new version reports "successfully uploaded and started", and `verify-modules.groovy` finds no other active version. |
@@ -324,6 +324,10 @@ administration screen and needs `app-shell` 4.1, as `jahia-session-manager`.
 `security-updates` 1.3.0 of 2026-12-27 is in the pack. Since 1.3.0 it needs `app-shell` 4.1, and it
 gives a Java API that `module-management-community` uses to install only the security updates. Update
 the two modules together, and test the schedule again on a cluster.
+
+`security-menu` 0.1.0 of 2026-12-28 is in the pack. It finds the entry of each module by its key.
+The menu therefore shows the screen of a new module only after a release of `security-menu` adds its
+key. Update `NOT_IN_MENU` in `02-administration.cy.ts` for a screen that the menu does not have.
 
 ## Conventions
 
