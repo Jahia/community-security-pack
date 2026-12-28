@@ -20,6 +20,7 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 | Path | Content |
 |---|---|
 | `pom.xml` | The modules and their versions. The parent `org.jahia.packages:jahia-packages-parent` sets the `Jahia-Required-Version` of the package. |
+| `.github/dependabot.yml` | The weekly updates of the test tools. It does not update the modules, because `pom.xml` and `provisioning.yaml` must change together. |
 | `provisioning.yaml` | One `installOrUpgradeBundle` operation that lists the same modules as `pom.xml`, as `mvn:` URLs. |
 | `src/main/assembly/package.xml` | The assembly of the package jar: the module jars at the root, `LICENSE.txt` in `META-INF`. |
 | `src/main/assembly/sources.xml` | The parent requires this file. The build does not use it, because `package.sources.skip=true`. |
