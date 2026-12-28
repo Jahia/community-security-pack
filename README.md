@@ -1,6 +1,6 @@
 # Community Security Pack
 
-The Community Security Pack is a Jahia package that installs 22 security modules in one upload.
+The Community Security Pack is a Jahia package that installs 23 security modules in one upload.
 The modules protect the confidentiality, the integrity and the availability of the information in
 a Jahia platform.
 
@@ -101,6 +101,15 @@ an incident and investigate it.
 |---|---|---|---|
 | `security-event-log` | 2.0.1 | A vanilla Jahia has no single log of its security events. This module writes one JSON line for each security event to the file `security-events.log`. The file collector of a SIEM reads that file. The module records the logins, the failed logins and the logouts. It records the changes of users, groups, roles, access rights and personal API tokens. It also records the changes of modules and OSGi configurations, and the calls to the provisioning API and to the Groovy console. A screen of the administration changes the settings of the log, and the log records each change. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 8.15, 8.16 |
 
+### Administration menu
+
+This module gives no security measure of its own. It helps an administrator find the screens of the
+other modules.
+
+| Module | Version | What it adds to a vanilla Jahia |
+|---|---|---|
+| `security-menu` | 0.1.0 | The security modules put their screens in different menus of the administration. This module adds the entry **Security**, which groups 11 of these screens in three categories: **Access**, **Alerts and logs**, and **Protection and updates**. |
+
 ### Dependencies
 
 These modules give no security measure. Other modules of the pack need them, and the Jahia
@@ -111,20 +120,20 @@ These modules give no security measure. Other modules of the pack need them, and
 | `user-password-authentication-api` | 0.2.0 | The three MFA modules. It is the User Password Authentication (UPA) API of Jahia. |
 | `richtext-ckeditor5` | 1.1.0 | `root-login-notification` and `jcr-account-creation-notification`, for the body of their email. |
 
-The versions are the latest ones on the Jahia Store on 2026-12-23, except for five modules with a more
+The versions are the latest ones on the Jahia Store on 2026-12-23, except for six modules with a more
 recent release:
 
 - `jahia-session-manager` 1.0.1, of 2026-12-25.
 - `hardening-report` 0.2.0, of 2026-12-26.
 - `security-updates` 1.3.0 and `module-management-community` 1.1.0, of 2026-12-27.
-- `security-event-log` 2.0.1, of 2026-12-28.
+- `security-event-log` 2.0.1 and `security-menu` 0.1.0, of 2026-12-28.
 
 The pack resolves the modules from the Jahia public Maven repository, which serves the same files as
 the Store.
 
 ## Requirements
 
-- Jahia 8.2.3.11 or later. `jahia-session-manager`, `security-updates` and
+- Jahia 8.2.3.11 or later. `jahia-session-manager`, `security-updates`, `security-menu` and
   `module-management-community` require this version, which is the highest one that a bundled module
   requires.
 - **`app-shell` 4.1.0 or later, for `jahia-session-manager`, `security-event-log`, `hardening-report`,
@@ -181,7 +190,7 @@ the Store.
   Open the Hazelcast port to the cluster nodes only, because the module trusts the messages of the
   cluster.
 
-The other module dependencies (`default`, `graphql-dxm-provider`, `serverSettings`, `siteSettings`) are part of the Jahia distribution.
+The other module dependencies (`default`, `graphql-dxm-provider`, `jahia-administration`, `serverSettings`, `siteSettings`) are part of the Jahia distribution.
 
 ## Behaviour to know before you install
 
@@ -376,6 +385,17 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
 
   Read [the documentation of the module](https://github.com/Jahia/module-management-community/blob/1_1_0/README.md)
   before you give the permission.
+- **`security-menu` copies the entries of the administration menu, and moves none.** The entry
+  **Security** is in **Administration → Server**, and each original entry stays in its menu. A copy
+  keeps the permission of the original entry, so it gives no new access. Know these points:
+  - The menu shows the screens of the started modules only. Without `app-shell` 4.1, four screens are
+    missing from it.
+  - The two screens of `module-management-community` and the screens of a site, such as the one of
+    `securitytxt`, are not in this menu.
+  - Load the administration page again in the browser after the installation to see the menu.
+
+  Read [the documentation of the module](https://github.com/Jahia/security-menu/blob/0_1_0/README.md)
+  for the list of the entries.
 - **On a cluster, the package upload can sign you out.** `distributed-sessions` replaces the session
   store when it starts, so you can see the login page in place of the result of the upload. The
   installation continues. Sign in again, and check the modules in the **Modules** screen.
@@ -482,7 +502,7 @@ The exit code is the result of the tests, and the report is `tests/results/repor
 | Spec | What it checks |
 |---|---|
 | `01-install` | Every module of `pom.xml` is started, at the version of `pom.xml`. |
-| `02-administration` | The screens that the modules add to the server administration open. It does not open the screens of a site. |
+| `02-administration` | The screens that the modules add to the server administration open, and the menu **Security** groups them. It does not open the screens of a site. |
 | `03-protections` | `clamav-filter` refuses a file with malware, and accepts a clean file. `request-safety-patch` refuses an unsafe parameter. `security-event-log` records a failed login. `hardening-report` gives its 14 probes, with the findings that this document announces. `securitytxt` serves the file of a site. |
 
 The suite runs one Jahia node in cluster mode, with a ClamAV stub in place of a real antivirus. It
@@ -524,7 +544,7 @@ a file that contains the EICAR test string. Without the stub, `clamav-filter` re
 call of the test.
 
 To test cluster mode, start a cluster lab with `--conf jahia/cluster` and run
-`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 22 modules
+`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 23 modules
 started.
 
 `prepare.py` writes `.lab/` outside `target/`, so a build does not delete the folder under a

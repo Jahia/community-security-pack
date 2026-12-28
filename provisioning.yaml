@@ -71,3 +71,6 @@
     # A schedule can install the updates, or the security updates only: it is off by default.
     # It starts only with app-shell 4.1 and jcontent 3.7 or later, which this script does not install.
     - 'mvn:org.jahia.support.modules/module-management-community/1.1.0'
+    # Administration menu: the entry Security groups the screens of the security modules.
+    # The original entries stay in their menus, and the copies keep their permissions.
+    - 'mvn:org.jahia.community/security-menu/0.1.0'

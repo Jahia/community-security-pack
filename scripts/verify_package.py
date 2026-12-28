@@ -39,6 +39,7 @@ REQUIRED_PACKAGE_HEADERS = (
 DISTRIBUTION_MODULES = {
     "default": "8.11.0",
     "graphql-dxm-provider": "3.12.1",
+    "jahia-administration": "1.13.0",
     "serverSettings": "10.0.0",
     "siteSettings": "8.15.0",
 }

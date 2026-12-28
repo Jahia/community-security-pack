@@ -335,6 +335,19 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- Administration menu: the entry Security groups the screens of the security modules. The
+             original entries stay in their menus, and the copies keep their permissions. -->
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>security-menu</artifactId>
+            <version>0.1.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <build>
