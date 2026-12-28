@@ -67,7 +67,8 @@ The GitHub build also runs it on each pull request.
    `Jahia/jahia-pack` lists the distribution, and a Groovy script on a fresh lab lists the
    installed bundles. Example: Jahia 8.2.3.12 ships `server-availability-manager` 3.7.0.
 3. Add the module to `pom.xml` and to `provisioning.yaml`, under the comment of its security
-   property: confidentiality, integrity, availability or vulnerability management.
+   property: confidentiality, integrity, availability or vulnerability management. In
+   `pom.xml`, exclude the dependencies of the module, as the other modules do.
 4. Build with `mvn clean package`, then read the manifest of the module jar in
    `target/dependency/`:
    - `Jahia-Required-Version`: if it is higher than the parent version, raise the parent version.
