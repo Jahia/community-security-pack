@@ -21,7 +21,7 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 |---|---|
 | `pom.xml` | The modules and their versions. The parent `org.jahia.packages:jahia-packages-parent` sets the `Jahia-Required-Version` of the package. |
 | `provisioning.yaml` | One `installOrUpgradeBundle` operation that lists the same modules as `pom.xml`, as `mvn:` URLs. |
-| `src/main/assembly/package.xml` | The assembly of the package jar: the module jars at the root, `LICENSE` in `META-INF`. |
+| `src/main/assembly/package.xml` | The assembly of the package jar: the module jars at the root, `LICENSE.txt` in `META-INF`. |
 | `src/main/assembly/sources.xml` | The parent requires this file. The build does not use it, because `package.sources.skip=true`. |
 | `scripts/verify_package.py` | The offline check of the jar and of `provisioning.yaml` against `pom.xml`. |
 | `assets/` | The icon of the package for the Jahia Store: `icon.png`, 256 x 256 pixels, and its source `icon.svg`. The folder also has the customer video `Community Security Pack attack and defence.mp4`, which shows what each module protects against. The build does not use these files. |

@@ -402,9 +402,10 @@ Choose one of the two methods. Both methods install and start the same modules.
 
 ### With the package
 
-1. Build the package, or download it.
+1. Download `community-security-pack-<version>-package.jar` from the
+   [releases](https://github.com/Jahia/community-security-pack/releases), or build it.
 2. In Jahia, go to **Administration → Server settings → System components → Modules**.
-3. Select `community-security-pack-<version>-package.jar`.
+3. Select the file of the package.
 4. Select **Start automatically after upload**. Jahia selects this option by default in development
    mode only. Without it, Jahia installs the modules but does not start them.
 5. Click **Upload**.
@@ -542,4 +543,4 @@ running lab.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Each bundled module keeps its own license.
+MIT. See [LICENSE.txt](LICENSE.txt). Each bundled module keeps its own license.

@@ -19,7 +19,7 @@
         <jahia.final.package.name>community-security-pack</jahia.final.package.name>
         <jahia.manifest.package.id>community-security-pack</jahia.manifest.package.id>
         <jahia.manifest.license>org.jahia.core</jahia.manifest.license>
-        <!-- The parent copies sources only for org.jahia.modules: a sources jar would hold one module of twelve. -->
+        <!-- The parent copies sources only for org.jahia.modules: a sources jar would hold some of the modules only. -->
         <package.sources.skip>true</package.sources.skip>
     </properties>
 
@@ -29,6 +29,13 @@
             <url>https://opensource.org/licenses/MIT</url>
         </license>
     </licenses>
+
+    <scm>
+        <connection>scm:git:git@github.com:Jahia/community-security-pack.git</connection>
+        <developerConnection>scm:git:git@github.com:Jahia/community-security-pack.git</developerConnection>
+        <url>https://github.com/Jahia/community-security-pack</url>
+        <tag>HEAD</tag>
+    </scm>
 
     <repositories>
         <repository>
