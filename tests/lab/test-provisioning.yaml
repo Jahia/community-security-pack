@@ -8,7 +8,7 @@
 # clamav-filter is fail-closed: start the test ClamAV stub before the pack, or every later
 # multipart call, this tool's included, gets HTTP 503.
 - executeScript: "file:/opt/cortex-provisioning/clamav-stub.groovy"
-# Four modules of the pack need app-shell 4.1, a prerequisite that the pack does not install.
+# Five modules of the pack need app-shell 4.1, a prerequisite that the pack does not install.
 - installOrUpgradeBundle: 'mvn:org.jahia.modules/app-shell/4.1.0'
 # module-management-community needs jcontent 3.7, also a prerequisite.
 - installOrUpgradeBundle: 'mvn:org.jahia.modules/jcontent/3.8.2'

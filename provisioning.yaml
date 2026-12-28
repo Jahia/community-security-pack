@@ -8,9 +8,9 @@
 # brute-force-login-protection and distributed-sessions start only on a clustered Jahia
 # (they need Hazelcast), and
 # clamav-filter rejects every upload until a ClamAV daemon answers: see README.md.
-# jahia-session-manager, hardening-report, security-updates and module-management-community start
-# only with app-shell 4.1 or later. This script does not install app-shell: install it before you run
-# the script, see README.md.
+# jahia-session-manager, security-event-log, hardening-report, security-updates and
+# module-management-community start only with app-shell 4.1 or later. This script does not install
+# app-shell: install it before you run the script, see README.md.
 # module-management-community also needs jcontent 3.7 or later. This script does not install
 # jcontent: install jcontent 3.8.2 before you run the script, see README.md.
 # The modules resolve from the Jahia public Maven repository, which the default
@@ -61,7 +61,8 @@
     - 'mvn:org.jahia.community/jahia-session-manager/1.0.1'
     # Logging: one JSON line for each security event, in security-events.log, for a SIEM.
     # It records from its start, with no configuration.
-    - 'mvn:org.jahia.community/security-event-log/2.0.0'
+    # It starts only with app-shell 4.1 or later, which this script does not install.
+    - 'mvn:org.jahia.community/security-event-log/2.0.1'
     # Configuration checks: a report on the security configuration of the running Jahia, as probes
     # of server-availability-manager and in a screen. The checks change no setting.
     # It starts only with app-shell 4.1 or later, which this script does not install.

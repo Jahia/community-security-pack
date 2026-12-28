@@ -99,7 +99,7 @@ an incident and investigate it.
 
 | Module | Version | What it adds to a vanilla Jahia | Annex A |
 |---|---|---|---|
-| `security-event-log` | 2.0.0 | A vanilla Jahia has no single log of its security events. This module writes one JSON line for each security event to the file `security-events.log`. The file collector of a SIEM reads that file. The module records the logins, the failed logins and the logouts. It records the changes of users, groups, roles, access rights and personal API tokens. It also records the changes of modules and OSGi configurations, and the calls to the provisioning API and to the Groovy console. | 8.15, 8.16 |
+| `security-event-log` | 2.0.1 | A vanilla Jahia has no single log of its security events. This module writes one JSON line for each security event to the file `security-events.log`. The file collector of a SIEM reads that file. The module records the logins, the failed logins and the logouts. It records the changes of users, groups, roles, access rights and personal API tokens. It also records the changes of modules and OSGi configurations, and the calls to the provisioning API and to the Groovy console. A screen of the administration changes the settings of the log, and the log records each change. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 8.15, 8.16 |
 
 ### Dependencies
 
@@ -111,29 +111,35 @@ These modules give no security measure. Other modules of the pack need them, and
 | `user-password-authentication-api` | 0.2.0 | The three MFA modules. It is the User Password Authentication (UPA) API of Jahia. |
 | `richtext-ckeditor5` | 1.1.0 | `root-login-notification` and `jcr-account-creation-notification`, for the body of their email. |
 
-The versions are the latest ones on the Jahia Store on 2026-12-23. `security-event-log` 2.0.0 and
-`jahia-session-manager` 1.0.1 are the releases of 2026-12-25, and `hardening-report` 0.2.0 is the
-release of 2026-12-26. `security-updates` 1.3.0 and
-`module-management-community` 1.1.0 are the releases of 2026-12-27. The pack resolves the modules
-from the Jahia public Maven repository, which serves the same files as the Store.
+The versions are the latest ones on the Jahia Store on 2026-12-23, except for five modules with a more
+recent release:
+
+- `jahia-session-manager` 1.0.1, of 2026-12-25.
+- `hardening-report` 0.2.0, of 2026-12-26.
+- `security-updates` 1.3.0 and `module-management-community` 1.1.0, of 2026-12-27.
+- `security-event-log` 2.0.1, of 2026-12-28.
+
+The pack resolves the modules from the Jahia public Maven repository, which serves the same files as
+the Store.
 
 ## Requirements
 
 - Jahia 8.2.3.11 or later. `jahia-session-manager`, `security-updates` and
   `module-management-community` require this version, which is the highest one that a bundled module
   requires.
-- **`app-shell` 4.1.0 or later, for `jahia-session-manager`, `hardening-report`, `security-updates`
-  and `module-management-community`.** Jahia 8.2.3.12 ships `app-shell` 3.4.1, and the pack does not
-  include `app-shell`. Install `app-shell` 4.1.0 before you install the pack. The Jahia public Maven
+- **`app-shell` 4.1.0 or later, for `jahia-session-manager`, `security-event-log`, `hardening-report`,
+  `security-updates` and `module-management-community`.** Jahia 8.2.3.12 ships `app-shell` 3.4.1, and
+  the pack does not include `app-shell`. Install `app-shell` 4.1.0 before you install the pack. The Jahia public Maven
   repository has it, and the provisioning API installs it with
   `installOrUpgradeBundle: 'mvn:org.jahia.modules/app-shell/4.1.0'`.
-  - Without `app-shell` 4.1, these four modules stay installed but not started, and the package
+  - Without `app-shell` 4.1, these five modules stay installed but not started, and the package
     upload reports a resolution error for each one. The other modules start as usual.
-  - `hardening-report` 0.1.0, `security-updates` 1.2.0 and `module-management-community` 1.0.3 had
-    no such requirement. If you upgrade them without `app-shell` 4.1, the three modules stop until you
-    install `app-shell` 4.1.0. The probes of `hardening-report` then disappear from the health check,
-    and no screen lists the updates.
-  - If you install `app-shell` 4.1.0 after the pack, the four modules then start by themselves.
+  - `security-event-log` 2.0.0, `hardening-report` 0.1.0, `security-updates` 1.2.0 and
+    `module-management-community` 1.0.3 had no such requirement. If you upgrade them without
+    `app-shell` 4.1, the four modules stop until you install `app-shell` 4.1.0. **During that time, the security
+    log records no event.** The probes of `hardening-report` also disappear from the health check, and
+    no screen lists the updates.
+  - If you install `app-shell` 4.1.0 after the pack, the five modules then start by themselves.
   - `app-shell` is the base of the Jahia interfaces, and version 4 is a major version. If you
     maintain a custom UI extension, read the
     [release notes of `app-shell` 4.0.0](https://github.com/Jahia/app-shell/releases/tag/4_0_0)
@@ -260,7 +266,15 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
     request of a signed-in user then gives a `LOGIN_FAILURE` event. Configure the proxy so that it
     removes its `Authorization` header.
 
-  Read [the documentation of the module](https://github.com/Jahia/security-event-log/blob/2_0_0/README.md)
+  - Version 2.0.1 adds a screen for the settings, in **Administration → Configuration → Security event
+    log**. The module also adds the server role `security-event-log-administrator`. A user with this
+    role can turn the log off, so give the role to few users. The log records each change.
+  - Version 2.0.1 ignores some rules of `watchedRequests` that version 2.0.0 accepted. Examples are a
+    rule whose event type is `LOGIN_SUCCESS`, and a rule whose path contains `//`. If you added your
+    own rules, read the first `AUDIT_LOG_STARTED` event after the upgrade. Its field
+    `detail.invalidKeys` lists the settings with a value that is not valid.
+
+  Read [the documentation of the module](https://github.com/Jahia/security-event-log/blob/2_0_1/README.md)
   for the list of the events and the fields of a line.
 - **`jahia-session-manager` gives its page to `root` only, until you give its role.** The module
   adds the server role `session-manager-administrator`. The role `server-administrator` of Jahia
@@ -375,7 +389,7 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `serverSetting
 | Module | Why |
 |---|---|
 | `mfa-factors-login-ui` | It is a JavaScript module (`.tgz`), and a Jahia package carries only `.jar` modules. Install it from the Jahia Store to get the MFA login and enrollment screens. |
-| `app-shell` 4.1.0 | It changes the interface of the whole Jahia, so each administrator decides when to upgrade it. `jahia-session-manager`, `hardening-report`, `security-updates` and `module-management-community` need it: see [Requirements](#requirements). |
+| `app-shell` 4.1.0 | It changes the interface of the whole Jahia, so each administrator decides when to upgrade it. `jahia-session-manager`, `security-event-log`, `hardening-report`, `security-updates` and `module-management-community` need it: see [Requirements](#requirements). |
 | `jcontent` 3.8.2 | It changes the interface of the editors, so each administrator decides when to upgrade it. `module-management-community` needs `jcontent` 3.7 or later: see [Requirements](#requirements). |
 | `security-filter` 2.0.0 | It targets Jahia 8.0. Jahia 8.2 already ships a newer version. |
 | `access-rights-utils` | It depends on `extended-groovy-console`. |

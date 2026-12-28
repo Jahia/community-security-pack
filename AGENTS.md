@@ -121,6 +121,9 @@ suite:
 - **The suite is separate from the lab tests.** It uses Docker Compose directly, in the project
   `community-security-pack-tests`, and its Jahia is not a Cortex lab. To run two suites at once, set
   other values of `COMPOSE_PROJECT_NAME`, `JAHIA_HOST_PORT` and `JAHIA_DEBUG_HOST_PORT`.
+- **Run two suites at once at most.** On 2026-12-28, four suites at once overloaded a computer with 16
+  cores. The upload tests of `clamav-filter` then failed, with a timeout or with status 503 in place
+  of 403. The same tests passed with two suites at once.
 - **The provisioning API answers 200 when a module does not start.** Only `01-install.cy.ts` shows
   that the pack runs.
 - **The suite does not test the health check on a Jahia that is not in cluster mode.** A module that
@@ -223,6 +226,9 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
   reason. Never put the EICAR test string, or the marker `EICAR-STANDARD-ANTIVIRUS-TEST-FILE`, as
   a literal in a file that a manifest attaches. The stub then flags the file, and Jahia refuses the
   call with HTTP 403.
+- **`clamav-filter` waits 20 seconds for an answer.** The upload of the package on a Jahia that already
+  has the pack goes through the filter. The stub must therefore scan 33 MB in less than 20 seconds,
+  so keep its search fast.
 - **The ClamAV stub does not survive a restart of Jahia.** It runs inside the Jahia JVM. After a
   `cortex-lab stop` and `start`, a lab with the pack refuses every `apply` with HTTP 503. That
   includes the call that starts the stub, because `jahia-provisioning` always sends a multipart
@@ -286,8 +292,10 @@ The pack also follows the releases of `Jahia/jahia-sudo`. Release 1.0.0 of 2026-
 pack. Its `totp` proof imports a package of `mfa-factors-extensions` from version 0.5, so update
 the MFA modules and `jahia-sudo` together.
 
-`security-event-log` 2.0.0 of 2026-12-25 is in the pack. It changes the format of a line, so read the
-section on the versions of the format in its README before each update.
+`security-event-log` 2.0.1 of 2026-12-28 is in the pack. Since 2.0.1 it has an administration screen and
+needs `app-shell` 4.1, as `jahia-session-manager`. Without this version of `app-shell`, the module does
+not start and records no event. Version 2.0.0 changed the format of a line, so read the section on the
+versions of the format in its README before each update.
 
 `jahia-session-manager` 1.0.1 of 2026-12-25 is in the pack. It needs `app-shell` 4.1, and Jahia
 8.2.3.12 ships `app-shell` 3.4.1. The maintainer decided that the administrator installs `app-shell`

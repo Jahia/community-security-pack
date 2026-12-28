@@ -13,6 +13,7 @@ describe('Community Security Pack: administration screens', {testIsolation: fals
         {key: 'module-management-community', heading: 'Modules management'},
         {key: 'server-status-community', heading: 'Server status'},
         {key: 'rootLoginNotification', heading: 'Root Login Notification Settings'},
+        {key: 'securityEventLog', heading: 'Security event log'},
         {key: 'securityUpdates', heading: 'Security updates'},
         {key: 'sessionManager', heading: 'Sessions'}
     ];
