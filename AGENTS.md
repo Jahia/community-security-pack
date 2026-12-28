@@ -28,10 +28,12 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 | `tests/` | The Cypress suite: the harness that starts Jahia in Docker, and the specs in `tests/cypress/e2e/`. |
 | `tests/lab/` | The lab tests: Groovy scripts and provisioning manifests that run inside a Jahia. |
 | `.lab/` | The folder that `tests/lab/prepare.py` assembles for a lab. Git ignores it. |
+| `.github/workflows/build.yml` | The GitHub build. It builds the package and runs `verify_package.py` on each pull request. It does not run the Cypress suite or the lab tests. |
 
 ## Rules that every change keeps
 
 `scripts/verify_package.py` checks the first five rules. Run it after each build.
+The GitHub build also runs it on each pull request.
 
 1. `pom.xml` and `provisioning.yaml` pin the same modules, at the same versions, each one once.
 2. The version of `jahia-packages-parent` is equal to the highest `Jahia-Required-Version` of the
