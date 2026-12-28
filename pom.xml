@@ -11,7 +11,7 @@
     <groupId>org.jahia.community</groupId>
     <artifactId>community-security-pack</artifactId>
     <name>Community Security Pack</name>
-    <version>1.0.0</version>
+    <version>1.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <description>Installs, in one upload, the Jahia community modules that harden or monitor the security of a Jahia platform.</description>
 
