@@ -29,10 +29,12 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 | `tests/` | The Cypress suite: the harness that starts Jahia in Docker, and the specs in `tests/cypress/e2e/`. |
 | `tests/lab/` | The lab tests: Groovy scripts and provisioning manifests that run inside a Jahia. |
 | `.lab/` | The folder that `tests/lab/prepare.py` assembles for a lab. Git ignores it. |
+| `.github/workflows/build.yml` | The GitHub build. It builds the package and runs `verify_package.py` on each pull request. It does not run the Cypress suite or the lab tests. |
 
 ## Rules that every change keeps
 
 `scripts/verify_package.py` checks the first five rules. Run it after each build.
+The GitHub build also runs it on each pull request.
 
 1. `pom.xml` and `provisioning.yaml` pin the same modules, at the same versions, each one once.
 2. The version of `jahia-packages-parent` is equal to the highest `Jahia-Required-Version` of the
@@ -65,7 +67,8 @@ The repository has no Java code. Maven downloads the module jars and assembles t
    `Jahia/jahia-pack` lists the distribution, and a Groovy script on a fresh lab lists the
    installed bundles. Example: Jahia 8.2.3.12 ships `server-availability-manager` 3.7.0.
 3. Add the module to `pom.xml` and to `provisioning.yaml`, under the comment of its security
-   property: confidentiality, integrity, availability or vulnerability management.
+   property: confidentiality, integrity, availability or vulnerability management. In
+   `pom.xml`, exclude the dependencies of the module, as the other modules do.
 4. Build with `mvn clean package`, then read the manifest of the module jar in
    `target/dependency/`:
    - `Jahia-Required-Version`: if it is higher than the parent version, raise the parent version.

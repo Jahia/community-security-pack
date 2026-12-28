@@ -1,0 +1,47 @@
+# Builds the package and checks it against pom.xml and provisioning.yaml, on each pull request and
+# on each merge to main.
+#
+# The workflow uses no secret: the modules come from the Jahia public Maven repository. The cache
+# keeps the Maven plugins only. The last step removes the modules before GitHub saves the cache, so
+# each run downloads them again and proves that Nexus still has them.
+# Each action is pinned to a commit, because a tag can move to other code.
+name: Build
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build and verify the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ hashFiles('pom.xml') }}
+          restore-keys: maven-
+      - name: Build the package
+        run: mvn -B -ntp clean package
+      - name: Verify the package and provisioning.yaml
+        run: python3 -I scripts/verify_package.py
+      - name: Remove the modules from the cache
+        run: rm -rf ~/.m2/repository/org/jahia/community ~/.m2/repository/org/jahia/modules ~/.m2/repository/org/jahia/support

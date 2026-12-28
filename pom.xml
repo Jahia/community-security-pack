@@ -52,42 +52,86 @@
         </repository>
     </repositories>
 
+    <!-- Each module excludes its own dependencies. The package contains the module jars only, and one
+         version range in a dependency makes Maven download the POM of each version. -->
     <dependencies>
         <!-- Security modules: Jahia Store category or tag "Security" -->
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>brute-force-login-protection</artifactId>
             <version>3.1.4</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>clamav-filter</artifactId>
             <version>1.1.1</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>csp-editor</artifactId>
             <version>1.0.2</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>jcr-account-creation-notification</artifactId>
             <version>2.0.3</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community.modules</groupId>
             <artifactId>prevent-cross-sites-access</artifactId>
             <version>2.0.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>root-login-notification</artifactId>
             <version>2.0.6</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>securitytxt</artifactId>
             <version>2.0.6</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- It starts only with app-shell 4.1 or later, which the administrator installs first:
              the pack does not include app-shell. -->
@@ -95,6 +139,12 @@
             <groupId>org.jahia.community</groupId>
             <artifactId>security-updates</artifactId>
             <version>1.3.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Integrity and confidentiality (ISO 27001): content checks and request hardening -->
@@ -102,11 +152,23 @@
             <groupId>org.jahia.community</groupId>
             <artifactId>content-integrity</artifactId>
             <version>4.1.3</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.modules</groupId>
             <artifactId>request-safety-patch</artifactId>
             <version>1.20.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Availability of the information (ISO 27001): monitoring and session continuity -->
@@ -114,11 +176,23 @@
             <groupId>org.jahia.modules</groupId>
             <artifactId>server-availability-manager</artifactId>
             <version>3.7.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.modules</groupId>
             <artifactId>distributed-sessions</artifactId>
             <version>5.0.1</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Rich-text editor needed by jcr-account-creation-notification and root-login-notification.
@@ -128,6 +202,12 @@
             <groupId>org.jahia.modules</groupId>
             <artifactId>richtext-ckeditor5</artifactId>
             <version>1.1.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Multi-factor authentication: the UPA API and the community MFA factors.
@@ -137,21 +217,45 @@
             <groupId>org.jahia.modules</groupId>
             <artifactId>user-password-authentication-api</artifactId>
             <version>0.2.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>mfa-factors-extensions</artifactId>
             <version>0.5.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>mfa-factors-totp</artifactId>
             <version>0.5.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.jahia.community</groupId>
             <artifactId>mfa-factors-webauthn</artifactId>
             <version>0.5.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Privileged access (ISO 27001, confidentiality): sudo for Jahia. A signed-in user proves
@@ -161,6 +265,12 @@
             <groupId>org.jahia.community</groupId>
             <artifactId>jahia-sudo</artifactId>
             <version>1.0.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Session management (ISO 27001, confidentiality): the list of the HTTP sessions of the
@@ -171,6 +281,12 @@
             <groupId>org.jahia.community</groupId>
             <artifactId>jahia-session-manager</artifactId>
             <version>1.0.1</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Logging (ISO 27001, Annex A 8.15 and 8.16): one JSON line for each security event, in a
@@ -181,6 +297,12 @@
             <groupId>org.jahia.community</groupId>
             <artifactId>security-event-log</artifactId>
             <version>2.0.1</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Configuration checks (ISO 27001, Annex A 8.9): a report on the security configuration of
@@ -191,6 +313,12 @@
             <groupId>org.jahia.community</groupId>
             <artifactId>hardening-report</artifactId>
             <version>0.2.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- Module updates: the screen shows the installed modules that have an update, and installs it.
              A schedule can install the updates, or the security updates only: it is off by default.
@@ -200,6 +328,12 @@
             <groupId>org.jahia.support.modules</groupId>
             <artifactId>module-management-community</artifactId>
             <version>1.1.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 
