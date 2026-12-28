@@ -20,11 +20,12 @@ The repository has no Java code. Maven downloads the module jars and assembles t
 | Path | Content |
 |---|---|
 | `pom.xml` | The modules and their versions. The parent `org.jahia.packages:jahia-packages-parent` sets the `Jahia-Required-Version` of the package. |
+| `.github/dependabot.yml` | The weekly updates of the test tools and of the GitHub actions. It does not update the modules, because `pom.xml` and `provisioning.yaml` must change together. |
 | `provisioning.yaml` | One `installOrUpgradeBundle` operation that lists the same modules as `pom.xml`, as `mvn:` URLs. |
 | `src/main/assembly/package.xml` | The assembly of the package jar: the module jars at the root, `LICENSE.txt` in `META-INF`. |
 | `src/main/assembly/sources.xml` | The parent requires this file. The build does not use it, because `package.sources.skip=true`. |
 | `scripts/verify_package.py` | The offline check of the jar and of `provisioning.yaml` against `pom.xml`. |
-| `assets/` | The icon of the package for the Jahia Store: `icon.png`, 256 x 256 pixels, and its source `icon.svg`. The folder also has the customer video `Community Security Pack attack and defence.mp4`, which shows what each module protects against. The build does not use these files. |
+| `assets/` | The icon of the package for the Jahia Store: `icon.png`, 256 x 256 pixels, and its source `icon.svg`. The folder also has two customer videos. `Community Security Pack attack and defence.mp4` shows what each module protects against, and `Community Security Pack on screen in Jahia.mp4` shows the screens of the modules. The build does not use these files. |
 | `tests/` | The Cypress suite: the harness that starts Jahia in Docker, and the specs in `tests/cypress/e2e/`. |
 | `tests/lab/` | The lab tests: Groovy scripts and provisioning manifests that run inside a Jahia. |
 | `.lab/` | The folder that `tests/lab/prepare.py` assembles for a lab. Git ignores it. |
