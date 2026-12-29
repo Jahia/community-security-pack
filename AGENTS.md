@@ -218,7 +218,7 @@ To test the upgrade of a module, install the previous pack first, on a fresh lab
 | Provisioning, second run | The response lists no install, no start and no uninstall. |
 | Package, second upload | Each module reports "already exists in version X". |
 | EICAR test | `apply` fails with HTTP 403, and the log shows `ClamavFilter - Uploaded file is a malware`. |
-| Cluster lab | All 23 modules are started, on both nodes. |
+| Cluster lab | All 24 modules are started, on both nodes. |
 | Probes of `hardening-report` | The module gives 14 probes. On a new standalone lab, five probes of severity LOW are `YELLOW`: `ClusterOnlyModules`, `KarafSshConsole`, `RootDirectLogin`, `RootSecondFactor` and `SessionCookieSecure`. On a cluster, `ClusterOnlyModules` is `GREEN`. |
 | Upgrade by the provisioning script | The response lists the uninstall of each previous version, then the install and the start of each new version. |
 | Upgrade by the package | Each new version reports "successfully uploaded and started", and `verify-modules.groovy` finds no other active version. |
@@ -278,8 +278,7 @@ or the availability of the information. ISO 27001 defines these three properties
 
 The maintainer decided these exclusions. Do not add these modules unless the maintainer asks:
 
-- `user-safety-patch`, `html-filtering`, `site-history`, `content-reports-react` and
-  `user-cleanup-tool`.
+- `user-safety-patch`, `html-filtering`, `site-history` and `user-cleanup-tool`.
 - The authentication connectors, such as SAML, OAuth, CAS and SPNEGO, and
   `support-token-authentication-valve`.
 - `osgi-configurations-manager`, because it adds the edition of `karaf/etc` files to the web
@@ -328,6 +327,13 @@ the two modules together, and test the schedule again on a cluster.
 `security-menu` 0.1.0 of 2026-12-28 is in the pack. It finds the entry of each module by its key.
 The menu therefore shows the screen of a new module only after a release of `security-menu` adds its
 key. Update `NOT_IN_MENU` in `02-administration.cy.ts` for a screen that the menu does not have.
+
+`content-reports-react` 2.3.0 of 2026-12-29 is in the pack. The maintainer decided on 2026-12-28 to add
+the module when it has the access review, and 2.3.0 is the first version with it. The module does not
+need `app-shell` 4.1. The bundle `contentReportReact` 1.1.0 adds the same GraphQL field,
+`AdminQuery.contentReports`. On 2026-12-29, the two bundles together stopped the GraphQL schema of
+Jahia 8.2.3.12, and the uninstall of the old one repaired it. `security-menu` 0.1.0 does not have the key of its screen,
+`contentReportReact-accessReview`.
 
 ## Conventions
 
