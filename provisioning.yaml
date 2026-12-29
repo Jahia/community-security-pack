@@ -59,6 +59,10 @@
     # Session management: the list of the HTTP sessions, and the end of a session.
     # It starts only with app-shell 4.1 or later, which this script does not install.
     - 'mvn:org.jahia.community/jahia-session-manager/1.0.1'
+    # Access review: who has which role, the API tokens and the accounts that nobody uses.
+    # It records the day of the last login of each user from its start.
+    # Uninstall contentReportReact 1.1.0 first, if a server has it: see README.md.
+    - 'mvn:org.jahia.community/content-reports-react/2.3.0'
     # Logging: one JSON line for each security event, in security-events.log, for a SIEM.
     # It records from its start, with no configuration.
     # It starts only with app-shell 4.1 or later, which this script does not install.

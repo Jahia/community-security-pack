@@ -2,13 +2,15 @@
 describe('Community Security Pack: administration screens', {testIsolation: false}, () => {
     // Jahia loads the interface of every module on the first visit after the installation.
     const FIRST_VISIT_MS = 60000;
-    // The menu Security copies the entry of each screen, except the two screens of module-management-community.
-    const NOT_IN_MENU = ['module-management-community', 'server-status-community'];
+    // The menu Security copies the entry of each screen, except the two screens of module-management-community
+    // and the one of content-reports-react.
+    const NOT_IN_MENU = ['module-management-community', 'server-status-community', 'contentReportReact-accessReview'];
     const CATEGORIES = ['securityMenuAccess', 'securityMenuAlerts', 'securityMenuProtection'];
     const SCREENS = [
         {key: 'bruteForceLoginProtection', heading: 'Brute Force Login Protection'},
         {key: 'clamavFilter', heading: 'ClamAV Antivirus Settings'},
         {key: 'content-integrity', heading: 'Content Integrity'},
+        {key: 'contentReportReact-accessReview', heading: 'Access review of the server'},
         {key: 'hardeningReport', heading: 'Hardening report'},
         {key: 'jahia-sudo-settings', heading: 'Sudo settings'},
         {key: 'jcrAccountCreationNotification', heading: 'JCR Account Creation Notification Settings'},

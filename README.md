@@ -1,13 +1,13 @@
 # Community Security Pack
 
-The Community Security Pack is a Jahia package that installs 23 security modules in one upload.
+The Community Security Pack is a Jahia package that installs 24 security modules in one upload.
 The modules protect the confidentiality, the integrity and the availability of the information in
 a Jahia platform.
 
 Use the pack to add multi-factor authentication, sudo, malware scanning of uploads, login
 protection, security alerts and content checks to a standard Jahia 8.2 installation. The pack
-also adds a session manager, a security event log for a SIEM and a report on the security
-configuration. Upload the package jar in
+also adds a session manager and a review of the access rights. A security event log for a SIEM and a
+report on the security configuration complete it. Upload the package jar in
 **Administration → Modules**, or run [`provisioning.yaml`](provisioning.yaml) with the Jahia
 provisioning API: [Installation](#installation) gives both methods.
 
@@ -53,6 +53,7 @@ measure, and the organization must still configure it, operate it and keep a rec
 | `mfa-factors-webauthn` | 0.5.0 | This module adds WebAuthn as a second factor: passkeys, hardware security keys and the fingerprint or face readers of a device. A WebAuthn credential works only on the origin that registered it, so a phishing site cannot use it. | 8.5 |
 | `jahia-sudo` | 1.0.0 | In a vanilla Jahia, a person who needs the rights of the `root` account signs in with the password of that account. With this module, a named user proves their identity again, then acts as another account, such as `root`. The elevation ends at its time limit, which is 15 minutes by default. The module can also refuse the direct login of `root`. It writes each elevation to an audit log, with the name of the real user. | 8.2 |
 | `jahia-session-manager` | 1.0.1 | A vanilla Jahia has no screen that shows who is signed in. This module lists the HTTP sessions of the signed-in users. An administrator can end one session, or all the sessions of a user, for example after an account compromise. The module needs `app-shell` 4.1 or later: see [Requirements](#requirements). | 5.15, 8.5 |
+| `content-reports-react` | 2.3.0 | A vanilla Jahia has no screen that shows all the rights of a user, or the accounts that nobody uses. This module adds an access review, for one site or for the whole server. The review shows the roles of each user, the users who have a role, the API tokens to review and the unused accounts. Each view has a CSV export, which you can keep as a record of the review. The module also adds reports on the content of a site. | 5.18, 8.2 |
 | `brute-force-login-protection` | 3.1.4 | The Jahia distribution has no module that bans an IP address after repeated failed logins. This module counts the failed logins of each IP address in a time window and bans the address, with longer bans for a repeat offender. It covers the login form, the SSO valves, HTTP Basic and personal API tokens. | 8.5 |
 | `prevent-cross-sites-access` | 2.0.0 | In a vanilla Jahia, a request to the host name of one site can read the live content of another site of the same server. This module rejects that request. | 8.3 |
 | `root-login-notification` | 2.0.6 | A vanilla Jahia sends no alert when the `root` account logs in. This module sends an email each time the `root` account logs in. | 8.16 |
@@ -120,13 +121,14 @@ These modules give no security measure. Other modules of the pack need them, and
 | `user-password-authentication-api` | 0.2.0 | The three MFA modules. It is the User Password Authentication (UPA) API of Jahia. |
 | `richtext-ckeditor5` | 1.1.0 | `root-login-notification` and `jcr-account-creation-notification`, for the body of their email. |
 
-The versions are the latest ones on the Jahia Store on 2026-12-23, except for six modules with a more
+The versions are the latest ones on the Jahia Store on 2026-12-23, except for seven modules with a more
 recent release:
 
 - `jahia-session-manager` 1.0.1, of 2026-12-25.
 - `hardening-report` 0.2.0, of 2026-12-26.
 - `security-updates` 1.3.0 and `module-management-community` 1.1.0, of 2026-12-27.
 - `security-event-log` 2.0.1 and `security-menu` 0.1.0, of 2026-12-28.
+- `content-reports-react` 2.3.0, of 2026-12-29.
 
 The pack resolves the modules from the Jahia public Maven repository, which serves the same files as
 the Store.
@@ -302,6 +304,35 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jahia-adminis
 
   Read [the documentation of the module](https://github.com/Jahia/jahia-session-manager/blob/1_0_1/README.md)
   before you give the role.
+- **`content-reports-react` records the last login of each user from its first start.** The access
+  review uses these dates to find the unused accounts. Know these points before you install the pack:
+  - The dates are personal data. The module keeps the day of the last login of each user, without the
+    time, below `/settings/contentReportsLoginHistory`. It deletes a date after 24 months. To change this
+    time, set `loginHistoryMonths` in `karaf/etc/org.jahia.modules.contentreports.accessreview.cfg`.
+  - **Remove `contentReportReact` 1.1.0 before you install the pack.** It is the first version of the
+    module, under another name, so neither installation method replaces it. With the two modules, the
+    GraphQL API of Jahia loses the fields of the modules, and the interface no longer works. To repair
+    it, send this script to the provisioning API. Jahia then works again without a restart:
+
+    ```yaml
+    - uninstallBundle: 'contentReportReact/1.1.0'
+    ```
+
+    The older module `content-reports` 2.2.1 can stay installed.
+  - An account is "too early to tell" until the history covers 90 days, so the list of the unused
+    accounts is not useful before that time.
+  - The module does not record the logins through HTTP Basic, personal API tokens, CAS and SPNEGO. Check
+    how an account is used before you lock it.
+  - The access review needs the permission `admin`. The screen of the whole server is in
+    **Administration → Users and Roles → Access review**. The screen of one site is in jContent, in
+    **Content Reports**, after you enable the module on that site.
+  - When the module cannot read some data, the page shows a warning, and the name of the CSV file ends
+    with `-incomplete`. Do not use such a file as evidence.
+  - The report on the users and groups is another page, and it needs the permission `adminUsers`. A
+    nightly job can write this report below `/sites/systemsite/files`. The job is off by default.
+
+  Read [the documentation of the module](https://github.com/Jahia/content-reports-react/blob/2_3_0/README.md)
+  before your first review.
 - **The health check answers 503 while a module of the pack is not started.** The probe
   `ModuleState` of `server-availability-manager` is then `RED`, and a load balancer that reads
   `/modules/healthcheck` can take the server out. A new Jahia 8.2.3.12 without the pack answers 200.
@@ -390,8 +421,8 @@ The other module dependencies (`default`, `graphql-dxm-provider`, `jahia-adminis
   keeps the permission of the original entry, so it gives no new access. Know these points:
   - The menu shows the screens of the started modules only. Without `app-shell` 4.1, four screens are
     missing from it.
-  - The two screens of `module-management-community` and the screens of a site, such as the one of
-    `securitytxt`, are not in this menu.
+  - The two screens of `module-management-community`, the access review of `content-reports-react` and
+    the screens of a site, such as the one of `securitytxt`, are not in this menu.
   - Load the administration page again in the browser after the installation to see the menu.
 
   Read [the documentation of the module](https://github.com/Jahia/security-menu/blob/0_1_0/README.md)
@@ -503,7 +534,7 @@ The exit code is the result of the tests, and the report is `tests/results/repor
 |---|---|
 | `01-install` | Every module of `pom.xml` is started, at the version of `pom.xml`. |
 | `02-administration` | The screens that the modules add to the server administration open, and the menu **Security** groups them. It does not open the screens of a site. |
-| `03-protections` | `clamav-filter` refuses a file with malware, and accepts a clean file. `request-safety-patch` refuses an unsafe parameter. `security-event-log` records a failed login. `hardening-report` gives its 14 probes, with the findings that this document announces. `securitytxt` serves the file of a site. |
+| `03-protections` | `clamav-filter` refuses a file with malware, and accepts a clean file. `request-safety-patch` refuses an unsafe parameter. `security-event-log` records a failed login. `hardening-report` gives its 14 probes, with the findings that this document announces. `content-reports-react` reads the whole access review and records a login. `securitytxt` serves the file of a site. |
 
 The suite runs one Jahia node in cluster mode, with a ClamAV stub in place of a real antivirus. It
 does not test the bans of `brute-force-login-protection`, the MFA login or a cluster of several
@@ -544,7 +575,7 @@ a file that contains the EICAR test string. Without the stub, `clamav-filter` re
 call of the test.
 
 To test cluster mode, start a cluster lab with `--conf jahia/cluster` and run
-`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 23 modules
+`test-provisioning.yaml` on it. On a cluster, `verify-modules.groovy` expects all 24 modules
 started.
 
 `prepare.py` writes `.lab/` outside `target/`, so a build does not delete the folder under a

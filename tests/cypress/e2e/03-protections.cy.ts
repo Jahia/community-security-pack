@@ -84,6 +84,58 @@ describe('Community Security Pack: protections', () => {
         });
     });
 
+    describe('content-reports-react', () => {
+        interface Account {
+            path: string,
+            lastLogin: string | null
+        }
+
+        const review = () => cy.apollo({
+            query: gql`query {
+                admin {
+                    contentReportsAccessReview(refresh: true) {
+                        apiTokens { total }
+                        accounts(onlyUnused: false, limit: 500) { gaps { complete } rows { path lastLogin } }
+                    }
+                }
+            }`,
+            fetchPolicy: 'no-cache'
+        }).its('data.admin.contentReportsAccessReview');
+
+        /** Checks again, because the module can write the login after the answer to the browser. */
+        const waitForLogin = (user: string, attempts = 6): void => {
+            review().then(({accounts}) => {
+                const account = accounts.rows.find(({path}: Account) => path === user);
+                if (attempts > 1 && !account?.lastLogin) {
+                    // The module reads its data again every 5 seconds at most.
+                    // eslint-disable-next-line cypress/no-unnecessary-waiting
+                    cy.wait(6000);
+                    waitForLogin(user, attempts - 1);
+                    return;
+                }
+
+                expect(account?.lastLogin, `last login of ${user}`).to.be.a('string');
+            });
+        };
+
+        before(() => {
+            cy.apolloClient();
+        });
+
+        it('reads the whole access review', () => {
+            review().then(({accounts, apiTokens}) => {
+                expect(accounts.gaps.complete, 'complete review').to.equal(true);
+                // The value is null when Jahia does not have the module personal-api-tokens.
+                expect(apiTokens, 'API tokens').to.not.equal(null);
+            });
+        });
+
+        it('records a login', () => {
+            cy.login();
+            waitForLogin('/users/root');
+        });
+    });
+
     describe('securitytxt', () => {
         const SITE = 'securityPackSite';
         const SERVER_NAME = 'security-pack.example.com';

@@ -289,6 +289,20 @@
             </exclusions>
         </dependency>
 
+        <!-- Access review (ISO 27001, Annex A 5.18): who has which role, the API tokens and the accounts
+             that nobody uses. It records the day of the last login of each user from its start. -->
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>content-reports-react</artifactId>
+            <version>2.3.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
         <!-- Logging (ISO 27001, Annex A 8.15 and 8.16): one JSON line for each security event, in a
              file that a SIEM collects. It needs no other module of the pack. It starts only with
              app-shell 4.1 or later, which the administrator installs first: the pack does not include
